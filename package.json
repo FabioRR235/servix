@@ -1,0 +1,30 @@
+{
+  "name": "beluxis-repo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=web",
+    "dev": "npm run dev:web",
+    "db:up": "docker compose up -d",
+    "db:start": "docker compose start",
+    "db:stop": "docker compose stop",
+    "db:down": "docker compose down",
+    "db:status": "docker compose ps",
+    "prepare": "husky",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^20.5.0",
+    "@commitlint/config-conventional": "^20.5.0",
+    "husky": "^9.1.7",
+    "tsx": "^4.22.3"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "prisma": "^6.19.3",
+    "zod": "^4.3.6"
+  }
+}

@@ -1,0 +1,84 @@
+import { AppointmentSummary, CashClosingSummary } from "@/types";
+
+
+
+export function calculateFinancialSummary(
+  appointments: AppointmentSummary[],
+): CashClosingSummary {
+  return appointments.reduce(
+    (acc, appointment) => {
+      const ignored =
+        appointment.status === "CANCELLED" || appointment.status === "NO_SHOW";
+
+      acc.totalAppointments++;
+
+      if (appointment.status === "COMPLETED") {
+        acc.completed++;
+      }
+
+      if (appointment.status === "CANCELLED") {
+        acc.cancelled++;
+      }
+
+      if (appointment.status === "NO_SHOW") {
+        acc.noShow++;
+      }
+
+      if (!ignored) {
+        acc.totalExpected += appointment.totalAmount;
+
+        if (appointment.paymentStatus === "PAID") {
+          acc.paid++;
+          acc.totalReceived += appointment.totalAmount;
+        }
+
+        if (appointment.paymentStatus === "PENDING") {
+          acc.pending++;
+          acc.totalPending += appointment.totalAmount;
+        }
+      }
+
+      if (appointment.paymentMethod === "PIX") {
+        acc.pix++;
+      }
+
+      if (appointment.paymentMethod === "CASH") {
+        acc.cash++;
+      }
+
+      if (appointment.paymentMethod === "DEBIT_CARD") {
+        acc.debit++;
+      }
+
+      if (appointment.paymentMethod === "CREDIT_CARD") {
+        acc.credit++;
+      }
+
+      return acc;
+    },
+    {
+      totalAppointments: 0,
+
+      completed: 0,
+      cancelled: 0,
+      noShow: 0,
+
+      paid: 0,
+      pending: 0,
+
+      totalExpected: 0,
+      totalReceived: 0,
+      totalPending: 0,
+
+      pix: 0,
+      cash: 0,
+      debit: 0,
+      credit: 0,
+
+      pixAmount: 0,
+      cashAmount: 0,
+      debitAmount: 0,
+      creditAmount: 0,
+    },
+  );
+}
