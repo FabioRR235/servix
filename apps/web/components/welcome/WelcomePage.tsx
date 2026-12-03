@@ -30,8 +30,8 @@ export function WelcomePage() {
       <section className="px-6 py-12 text-center bg-background">
         <div className="mb-6 flex justify-center">
           <Image
-            src="/logo-beluxis.png"
-            alt="Beluxis"
+            src="/logo-servix.png"
+            alt="Servix"
             width={140}
             height={50}
             className="h-auto w-auto"

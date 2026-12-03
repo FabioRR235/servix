@@ -1,6 +1,6 @@
-# Beluxis — Web
+# Servix — Web
 
-Frontend do sistema de agendamento Beluxis. Permite que clientes agendem serviços de beleza e que administradores gerenciem agenda, clientes, serviços e financeiro.
+Frontend do sistema de agendamento Servix. Permite que clientes agendem serviços de beleza e que administradores gerenciem agenda, clientes, serviços e financeiro.
 
 ---
 
@@ -34,7 +34,7 @@ Frontend do sistema de agendamento Beluxis. Permite que clientes agendem serviç
 **1. Clone o repositório e acesse a pasta:**
 
 ```bash
-git clone https://github.com/FabioRR235/beluxis-repo.git
+git clone https://github.com/FabioRR235/servix-repo.git
 cd apps/web
 ```
 

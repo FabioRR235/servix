@@ -32,8 +32,8 @@ export function BottomNav() {
               {index === 1 && (
                 <div className="flex items-center justify-center">
                   <Image
-                    src="/logo-beluxis.png"
-                    alt="Beluxis"
+                    src="/logo-servix.png"
+                    alt="Servix"
                     width={100}
                     height={60}
                     priority

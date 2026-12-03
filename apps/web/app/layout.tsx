@@ -10,7 +10,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Beluxis",
+  title: "Servix",
   description: "Sistema de agendamento",
 };
 

@@ -130,7 +130,7 @@ export default function PerfilPage() {
               </h1>
 
               <p className="text-sm text-gray-500">
-                Área do cliente Beluxis Beauty
+                Área do cliente Servix Beauty
               </p>
             </div>
           </div>

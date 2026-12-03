@@ -1,6 +1,6 @@
 import type { CashClosing } from "@/types";
 
-const STORAGE_KEY = "beluxis_cash_closings";
+const STORAGE_KEY = "servix_cash_closings";
 
 export function getCashClosings(): CashClosing[] {
   const data = localStorage.getItem(STORAGE_KEY);

@@ -13,15 +13,15 @@ function SidebarLogo() {
     <div className="flex flex-col justify-content-xl-center items-center px-6 py-5">
       <Link href="/admin" className="flex flex-col items-center ">
         <Image
-          src="/logo-beluxis.png"
-          alt="Beluxis"
+          src="/logo-servix.png"
+          alt="Servix"
           width={120}
           height={40}
           className="h-auto w-auto"
           priority
         />
 
-        <h1 className="text-primary text-4xl">Beluxis</h1>
+        <h1 className="text-primary text-4xl">Servix</h1>
         <p className="text-primary text-[12px]">SEU SALÃO, NA PALMA DA MÃO</p>
       </Link>
     </div>

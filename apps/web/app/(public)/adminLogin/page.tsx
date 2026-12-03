@@ -75,7 +75,7 @@ export default function AdminLoginPage() {
 
             <p className="text-muted-foreground">
               Entre com suas credenciais para acessar
-              as ferramentas de gestão da Beluxis.
+              as ferramentas de gestão da Servix.
             </p>
           </div>
 
@@ -88,7 +88,7 @@ export default function AdminLoginPage() {
               <FormField>
                 <Input
                   type="email"
-                  placeholder="admin@beluxis.com"
+                  placeholder="admin@servix.com"
                   value={email}
                   onChange={(e) =>
                     setEmail(e.target.value)
