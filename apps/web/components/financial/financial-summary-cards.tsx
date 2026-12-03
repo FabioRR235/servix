@@ -129,7 +129,7 @@ export function FinancialSummaryCards({
         value={expected}
         description="Valor dos serviços agendados"
         icon={ReceiptText}
-        gradient="bg-gradient-to-br from-rose-700 via-pink-700 to-fuchsia-700"
+        gradient="bg-gradient-to-br from-primary via-primary/90 to-secondary"
       />
 
       <SummaryCard

@@ -1,7 +1,7 @@
 import { Servico } from "@/types/servico";
 
 export async function getServices(): Promise<Servico[]> {
-  const response = await fetch("/api/services");
+  const response = await fetch("/api/admin/services");
 
   if (!response.ok) {
     throw new Error("Erro ao buscar serviços");
@@ -18,7 +18,7 @@ export async function createService(data: {
   durationMinutes: number;
   isActive: true;
 }): Promise<Servico> {
-  const response = await fetch("/api/services", {
+  const response = await fetch("/api/admin/services", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -42,7 +42,7 @@ export async function updateService(data: {
 
   isActive: boolean;
 }) {
-  const response = await fetch(`/api/services/${data.id}`, {
+  const response = await fetch(`/api/admin/services/${data.id}`, {
     method: "PUT",
 
     headers: {

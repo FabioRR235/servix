@@ -71,7 +71,7 @@ export default function FaturamentoPage() {
     return cn(
       "px-5 py-2 rounded-lg text-md cursor-pointer transition-all",
       active
-        ? "bg-[#9f1239] text-white shadow-sm"
+        ? "bg-primary text-primary-foreground shadow-sm"
         : "text-muted-foreground hover:text-foreground",
     );
   }
@@ -80,7 +80,7 @@ export default function FaturamentoPage() {
     return cn(
       "flex items-center gap-2 rounded-full border px-4 py-2 cursor-pointer text-sm transition-all",
       active
-        ? "border-[#9f1239] bg-primary text-white"
+        ? "border-primary bg-primary text-primary-foreground"
         : "bg-white hover:bg-muted/40",
     );
   }

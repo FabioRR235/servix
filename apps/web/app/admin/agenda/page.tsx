@@ -293,7 +293,7 @@ export default function AgendaPage() {
                 {weeklyChart.map((entry) => (
                   <Cell
                     key={entry.date}
-                    fill={entry.isToday ? "#be123c" : "#850E35"}
+                    fill={entry.isToday ? "var(--secondary)" : "var(--primary)"}
                   />
                 ))}
 
@@ -316,7 +316,7 @@ export default function AgendaPage() {
                         y={posY + h / 2}
                         textAnchor="middle"
                         dominantBaseline="middle"
-                        fill="#fff"
+                        fill="var(--primary-foreground)"
                         fontSize={12}
                         fontWeight={700}
                       >

@@ -80,7 +80,7 @@ function getAppointmentStyle(status: string) {
 
   return {
     icon: CalendarDays,
-    className: "bg-rose-100 text-rose-700 border-rose-200",
+    className: "bg-primary/10 text-primary border-primary/20",
     label: "Agendado",
   };
 }
@@ -204,7 +204,7 @@ export default function ClienteDetalhesClient({ id }: Props) {
 
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border bg-white p-4 shadow-sm">
-          <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-rose-100 text-primary">
+          <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <ReceiptText className="size-5" />
           </div>
 

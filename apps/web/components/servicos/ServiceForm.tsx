@@ -17,12 +17,12 @@ const serviceSchema = z.object({
     .trim(),
 
   durationMinutes: z.coerce
-    .number()
+    .number<number>()
     .min(1, "Duração deve ser maior que 0")
     .max(480, "Máximo 8h"),
 
   price: z.coerce
-    .number()
+    .number<number>()
     .min(1, "Valor não pode ser menor que 0")
     .max(10000, "Valor muito alto")
     .refine((val) => !isNaN(val), "Valor obrigatório"),

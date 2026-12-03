@@ -21,7 +21,6 @@ import CashClosingModal from "@/components/financial/cashClosingModal";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { calculateFinancialSummary } from "@/lib/calculateFinancialSummary";
-import { saveCashClosing } from "@/utils/cashClosingStorage";
 
 function isToday(date: string) {
   const today = new Date();
@@ -296,7 +295,14 @@ export default function CaixaPage() {
       })),
     };
 
-    saveCashClosing(cashClosing);
+    void fetch("/api/admin/cash-closings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        startsAt: cashClosing.date,
+        endsAt: cashClosing.closedAt ?? new Date().toISOString(),
+      }),
+    }).catch(() => null);
 
     router.push("/admin/financeiro/faturamento");
   }
@@ -475,13 +481,13 @@ export default function CaixaPage() {
                 onClick={confirmPendingChange}
                 className="
                   rounded-xl
-                  bg-[#9f1239]
+                  bg-primary
                   px-4
                   py-2
                   text-sm
                   font-medium
-                  text-white
-                  hover:bg-[#881337]
+                  text-primary-foreground
+                  hover:bg-primary/90
                 "
               >
                 Confirmar alteração

@@ -1,5 +1,9 @@
-import { prisma } from "@/lib/prisma";
+import { scopedDb } from "@/lib/db";
+import { toMoneyNumber } from "@/lib/money";
 import { NextResponse } from "next/server";
+
+// TODO(M2/M3): obter businessId da sessão autenticada via requireSession()
+const TEMP_BUSINESS_ID = "default-business";
 
 type Params = {
   params: Promise<{
@@ -15,8 +19,9 @@ export async function PUT(
     const { id } = await params;
 
     const body = await req.json();
+    const db = scopedDb(TEMP_BUSINESS_ID);
 
-    const updated = await prisma.service.update({
+    const updated = await db.service.update({
       where: {
         id,
       },
@@ -32,7 +37,10 @@ export async function PUT(
       },
     });
 
-    return NextResponse.json(updated);
+    return NextResponse.json({
+      ...updated,
+      price: toMoneyNumber(updated.price),
+    });
   } catch (error) {
     console.error(error);
 
