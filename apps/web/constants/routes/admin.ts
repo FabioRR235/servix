@@ -5,6 +5,8 @@ import {
   Clock,
   Wallet,
   Boxes,
+  Settings,
+  UserPlus,
 } from "lucide-react";
 
 import { AppRoute } from "./types";
@@ -43,5 +45,15 @@ export const ADMIN_ROUTES: AppRoute[] = [
     label: "Faturamento",
     href: "/admin/financeiro/faturamento",
     icon: Wallet,
+  },
+  {
+    label: "Configurações",
+    href: "admin/configuracoes",
+    icon: Settings,
+  },
+  {
+    label: "Equipe",
+    href: "admin/equipe",
+    icon: UserPlus,
   },
 ];
