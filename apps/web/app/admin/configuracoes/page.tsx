@@ -94,7 +94,7 @@ export default function ConfiguracoesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
+    <div className="mx-auto space-y-3 p-1">
       <div>
         <h1 className="text-2xl font-bold">Configurações e Marca</h1>
         <p className="text-sm text-muted-foreground">
@@ -102,7 +102,10 @@ export default function ConfiguracoesPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-border bg-card p-6">
+      <form
+        onSubmit={handleSave}
+        className="space-y-6 rounded-2xl border border-border bg-card p-6"
+      >
         <div className="space-y-2">
           <label className="text-sm font-medium">Nome do negócio</label>
           <Input value={name} onChange={(e) => setName(e.target.value)} />
@@ -110,15 +113,24 @@ export default function ConfiguracoesPage() {
 
         <div className="space-y-2">
           <label className="text-sm font-medium">Logo</label>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-col lg:flex-row">
             {logoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl} alt={name} className="h-14 w-14 rounded-xl object-cover border" />
+              <img
+                src={logoUrl}
+                alt={name}
+                className="h-14 w-14 rounded-xl object-cover border"
+              />
             )}
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted">
               <Upload className="size-4" />
               Enviar logo (PNG, JPG, WebP)
-              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleLogoUpload} />
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={handleLogoUpload}
+              />
             </label>
           </div>
         </div>
@@ -129,24 +141,48 @@ export default function ConfiguracoesPage() {
               <Palette className="size-4" /> Primária
             </label>
             <div className="flex gap-2">
-              <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-10 w-12 rounded border" />
-              <Input value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} />
+              <input
+                type="color"
+                value={primaryColor}
+                onChange={(e) => setPrimaryColor(e.target.value)}
+                className="h-10 w-12 rounded border"
+              />
+              <Input
+                value={primaryColor}
+                onChange={(e) => setPrimaryColor(e.target.value)}
+              />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Secundária</label>
             <div className="flex gap-2">
-              <input type="color" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="h-10 w-12 rounded border" />
-              <Input value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} />
+              <input
+                type="color"
+                value={secondaryColor}
+                onChange={(e) => setSecondaryColor(e.target.value)}
+                className="h-10 w-12 rounded border"
+              />
+              <Input
+                value={secondaryColor}
+                onChange={(e) => setSecondaryColor(e.target.value)}
+              />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Destaque</label>
             <div className="flex gap-2">
-              <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="h-10 w-12 rounded border" />
-              <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
+              <input
+                type="color"
+                value={accentColor}
+                onChange={(e) => setAccentColor(e.target.value)}
+                className="h-10 w-12 rounded border"
+              />
+              <Input
+                value={accentColor}
+                onChange={(e) => setAccentColor(e.target.value)}
+              />
             </div>
           </div>
         </div>
@@ -158,7 +194,10 @@ export default function ConfiguracoesPage() {
           </p>
           <button
             type="button"
-            style={{ backgroundColor: primaryColor, color: contrast.foreground }}
+            style={{
+              backgroundColor: primaryColor,
+              color: contrast.foreground,
+            }}
             className="rounded-xl px-5 py-2.5 text-sm font-semibold"
           >
             Agendar horário em {name || "Seu Negócio"}

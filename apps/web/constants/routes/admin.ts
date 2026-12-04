@@ -48,12 +48,12 @@ export const ADMIN_ROUTES: AppRoute[] = [
   },
   {
     label: "Configurações",
-    href: "admin/configuracoes",
+    href: "/admin/configuracoes",
     icon: Settings,
   },
   {
     label: "Equipe",
-    href: "admin/equipe",
+    href: "/admin/equipe",
     icon: UserPlus,
   },
 ];

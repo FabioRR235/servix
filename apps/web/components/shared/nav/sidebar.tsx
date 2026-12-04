@@ -22,7 +22,9 @@ function SidebarLogo() {
         />
 
         <h1 className="text-primary text-4xl">Servix</h1>
-        <p className="text-primary text-[12px]">SEU SALÃO, NA PALMA DA MÃO</p>
+        <p className="text-primary text-[12px] text-center">
+          SEU NEGÓCIO, NA PALMA DA MÃO
+        </p>
       </Link>
     </div>
   );
