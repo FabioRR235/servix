@@ -85,7 +85,7 @@ export default function EquipePage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
+    <div className="mx-auto  space-y-6 p-6">
       <div className="flex items-center gap-2">
         <Users className="size-6 text-primary" />
         <h1 className="text-2xl font-bold">Equipe</h1>

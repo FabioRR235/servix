@@ -20,6 +20,7 @@ export async function GET(_req: Request, { params }: Params) {
       primaryColor: true,
       secondaryColor: true,
       accentColor: true,
+      backgroundColor: true,
       mode: true,
     },
   });

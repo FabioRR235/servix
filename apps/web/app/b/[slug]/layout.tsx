@@ -17,6 +17,7 @@ export default async function BusinessPublicLayout({ params, children }: Props) 
       primaryColor: true,
       secondaryColor: true,
       accentColor: true,
+      backgroundColor: true,
     },
   });
 
@@ -29,6 +30,7 @@ export default async function BusinessPublicLayout({ params, children }: Props) 
       primaryColor={business.primaryColor}
       secondaryColor={business.secondaryColor}
       accentColor={business.accentColor}
+      backgroundColor={business.backgroundColor}
     >
       {children}
     </BusinessThemeProvider>

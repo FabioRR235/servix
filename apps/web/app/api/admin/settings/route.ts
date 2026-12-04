@@ -12,6 +12,7 @@ const updateSettingsSchema = z.object({
   primaryColor: z.string().regex(HEX_COLOR_REGEX, "Cor primária inválida").optional(),
   secondaryColor: z.string().regex(HEX_COLOR_REGEX, "Cor secundária inválida").optional(),
   accentColor: z.string().regex(HEX_COLOR_REGEX, "Cor de destaque inválida").optional(),
+  backgroundColor: z.string().regex(HEX_COLOR_REGEX, "Cor de fundo inválida").optional(),
   mode: z.enum(["SOLO", "TEAM"]).optional(),
 });
 
@@ -29,6 +30,7 @@ export async function GET() {
         primaryColor: true,
         secondaryColor: true,
         accentColor: true,
+        backgroundColor: true,
         mode: true,
       },
     });
@@ -83,6 +85,7 @@ export async function PATCH(req: Request) {
         primaryColor: true,
         secondaryColor: true,
         accentColor: true,
+        backgroundColor: true,
         mode: true,
       },
     });

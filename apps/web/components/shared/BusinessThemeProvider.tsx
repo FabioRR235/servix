@@ -1,10 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
-import { getAccessibleForeground, isValidHexColor } from "@/lib/theme";
+"use client";
+
+import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { buildBusinessThemeVars } from "@/lib/theme";
 
 type Props = {
   primaryColor?: string | null;
   secondaryColor?: string | null;
   accentColor?: string | null;
+  backgroundColor?: string | null;
   children: ReactNode;
 };
 
@@ -12,28 +15,33 @@ export function BusinessThemeProvider({
   primaryColor,
   secondaryColor,
   accentColor,
+  backgroundColor,
   children,
 }: Props) {
-  const style: Record<string, string> = {};
+  const style = buildBusinessThemeVars({
+    primaryColor,
+    secondaryColor,
+    accentColor,
+    backgroundColor,
+  });
 
-  if (primaryColor && isValidHexColor(primaryColor)) {
-    style["--primary"] = primaryColor;
-    style["--ring"] = primaryColor;
-    style["--primary-foreground"] = getAccessibleForeground(primaryColor).foreground;
-  }
+  useEffect(() => {
+    const root = document.documentElement;
+    const keys = Object.keys(style);
 
-  if (secondaryColor && isValidHexColor(secondaryColor)) {
-    style["--secondary"] = secondaryColor;
-    style["--secondary-foreground"] = getAccessibleForeground(secondaryColor).foreground;
-  }
+    for (const key of keys) {
+      root.style.setProperty(key, style[key]);
+    }
 
-  if (accentColor && isValidHexColor(accentColor)) {
-    style["--accent"] = accentColor;
-    style["--accent-foreground"] = getAccessibleForeground(accentColor).foreground;
-  }
+    return () => {
+      for (const key of keys) {
+        root.style.removeProperty(key);
+      }
+    };
+  }, [style]);
 
   return (
-    <div style={style as CSSProperties} className="min-h-screen">
+    <div style={style as CSSProperties} className="min-h-screen bg-background text-foreground">
       {children}
     </div>
   );

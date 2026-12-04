@@ -13,7 +13,12 @@ import { Button } from "../ui/button";
 import { BadgeCheck, Calendar, CalendarDays, ListCheck } from "lucide-react";
 import { servicosMock } from "@/mocks/servicos/servicos";
 
-export function WelcomePage() {
+type WelcomePageProps = {
+  businessName?: string;
+  logoUrl?: string | null;
+};
+
+export function WelcomePage({ businessName, logoUrl }: WelcomePageProps) {
   const router = useRouter();
   const services = Object.values(servicosMock);
   function formatDuration(minutes: number) {
@@ -28,36 +33,50 @@ export function WelcomePage() {
   return (
     <div className="flex flex-col justify-between min-h-screen">
       <section className="px-6 py-12 text-center bg-background">
-        <div className="mb-6 flex justify-center">
-          <Image
-            src="/logo-servix.png"
-            alt="Servix"
-            width={140}
-            height={50}
-            className="h-auto w-auto"
-            priority
-          />
+        <div className="mb-4 flex flex-col items-center gap-3">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoUrl}
+              alt={businessName ?? "Servix"}
+              className="h-16 w-16 rounded-2xl border border-border object-cover"
+            />
+          ) : (
+            <Image
+              src="/logo-servix.png"
+              alt={businessName ?? "Servix"}
+              width={140}
+              height={50}
+              className="h-auto w-auto"
+              priority
+            />
+          )}
+          {businessName && (
+            <span className="inline-flex items-center rounded-full bg-accent px-4 py-1 text-sm font-semibold text-accent-foreground">
+              {businessName}
+            </span>
+          )}
         </div>
 
         <h1 className="text-primary text-3xl md:text-5xl font-bold mb-4">
           Agende seu horário sem complicação
         </h1>
 
-        <p className="text-gray-600 max-w-md mx-auto mb-6">
+        <p className="text-muted-foreground max-w-md mx-auto mb-6">
           Chega de esperar resposta no WhatsApp. Escolha seu serviço, veja
           horários disponíveis e agende em segundos.
         </p>
 
         <Button
           onClick={() => router.push("/login")}
-          className="bg-primary text-white p-6  rounded-xl text-lg font-medium hover:opacity-90 transition"
+          className="bg-primary text-primary-foreground p-6 rounded-xl text-lg font-medium hover:opacity-90 transition"
         >
           <Calendar />
           Agendar agora
         </Button>
       </section>
 
-      <section className="px-6 py-10 bg-background-foreground">
+      <section className="px-6 py-10 bg-muted">
         <h2 className="text-2xl font-semibold mb-6 text-center">
           Serviços disponíveis
         </h2>
@@ -85,12 +104,12 @@ export function WelcomePage() {
 
         <Carousel className="relative" opts={{ loop: true }}>
           <CarouselContent>
-            {Object.values(servicosMock).map((service) => (
+            {services.map((service) => (
               <CarouselItem
                 key={service.id}
                 className="md:basis-1/2 lg:basis-1/3"
               >
-                <div className="border rounded-xl p-4 shadow-sm text-center h-full">
+                <div className="border border-border bg-card text-card-foreground rounded-xl p-4 shadow-sm text-center h-full">
                   <h3 className="font-semibold text-lg">{service.name}</h3>
 
                   <p className="text-muted-foreground">

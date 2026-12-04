@@ -7,6 +7,7 @@ import {
   Boxes,
   Settings,
   UserPlus,
+  UserCog,
 } from "lucide-react";
 
 import { AppRoute } from "./types";
@@ -55,5 +56,10 @@ export const ADMIN_ROUTES: AppRoute[] = [
     label: "Equipe",
     href: "/admin/equipe",
     icon: UserPlus,
+  },
+  {
+    label: "Usuário Admin",
+    href: "/admin/usuario",
+    icon: UserCog,
   },
 ];

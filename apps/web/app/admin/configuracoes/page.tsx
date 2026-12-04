@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Palette, Upload, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,12 +9,14 @@ import { Input } from "@/components/ui/input";
 import { getAccessibleForeground, isValidHexColor } from "@/lib/theme";
 
 export default function ConfiguracoesPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [primaryColor, setPrimaryColor] = useState("#850E35");
   const [secondaryColor, setSecondaryColor] = useState("#EE6983");
   const [accentColor, setAccentColor] = useState("#FFC4C4");
+  const [backgroundColor, setBackgroundColor] = useState("#F5F5F5");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -29,6 +32,7 @@ export default function ConfiguracoesPage() {
         setPrimaryColor(data.primaryColor ?? "#850E35");
         setSecondaryColor(data.secondaryColor ?? "#EE6983");
         setAccentColor(data.accentColor ?? "#FFC4C4");
+        setBackgroundColor(data.backgroundColor ?? "#F5F5F5");
       } finally {
         setLoading(false);
       }
@@ -58,7 +62,12 @@ export default function ConfiguracoesPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!isValidHexColor(primaryColor) || !isValidHexColor(secondaryColor) || !isValidHexColor(accentColor)) {
+    if (
+      !isValidHexColor(primaryColor) ||
+      !isValidHexColor(secondaryColor) ||
+      !isValidHexColor(accentColor) ||
+      !isValidHexColor(backgroundColor)
+    ) {
       toast.error("Informe cores em formato hex válido (#RRGGBB).");
       return;
     }
@@ -74,6 +83,7 @@ export default function ConfiguracoesPage() {
           primaryColor,
           secondaryColor,
           accentColor,
+          backgroundColor,
         }),
       });
       const data = await res.json();
@@ -82,12 +92,14 @@ export default function ConfiguracoesPage() {
         return;
       }
       toast.success("Configurações salvas com sucesso!");
+      router.refresh();
     } finally {
       setSaving(false);
     }
   }
 
   const contrast = getAccessibleForeground(primaryColor);
+  const bgContrast = getAccessibleForeground(backgroundColor);
 
   if (loading) {
     return <p className="p-6 text-sm text-muted-foreground">Carregando...</p>;
@@ -135,7 +147,7 @@ export default function ConfiguracoesPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-sm font-medium">
               <Palette className="size-4" /> Primária
@@ -173,35 +185,59 @@ export default function ConfiguracoesPage() {
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Destaque</label>
             <div className="flex gap-2">
-              <input
-                type="color"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                className="h-10 w-12 rounded border"
-              />
-              <Input
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-              />
+              <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="h-10 w-12 rounded border" />
+              <Input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Fundo (Background)</label>
+            <div className="flex gap-2">
+              <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)} className="h-10 w-12 rounded border" />
+              <Input value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)} />
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-border p-4">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
+        <div
+          className="rounded-xl border border-border p-4"
+          style={
+            isValidHexColor(backgroundColor)
+              ? { backgroundColor, color: bgContrast.foreground }
+              : undefined
+          }
+        >
+          <p className="mb-2 text-xs font-medium opacity-80">
             Preview em tempo real (contraste WCAG: {contrast.ratio}:1{" "}
             {contrast.meetsWcagAa ? "✓ AA" : "⚠ Baixo contraste"})
           </p>
-          <button
-            type="button"
-            style={{
-              backgroundColor: primaryColor,
-              color: contrast.foreground,
-            }}
-            className="rounded-xl px-5 py-2.5 text-sm font-semibold"
-          >
-            Agendar horário em {name || "Seu Negócio"}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              style={{ backgroundColor: primaryColor, color: contrast.foreground }}
+              className="rounded-xl px-5 py-2.5 text-sm font-semibold"
+            >
+              Agendar horário em {name || "Seu Negócio"}
+            </button>
+            <span
+              style={{
+                backgroundColor: secondaryColor,
+                color: getAccessibleForeground(secondaryColor).foreground,
+              }}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium"
+            >
+              Secundária
+            </span>
+            <span
+              style={{
+                backgroundColor: accentColor,
+                color: getAccessibleForeground(accentColor).foreground,
+              }}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium"
+            >
+              Destaque
+            </span>
+          </div>
         </div>
 
         <Button type="submit" disabled={saving} className="gap-2">
