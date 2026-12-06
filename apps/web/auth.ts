@@ -16,6 +16,7 @@ declare module "next-auth" {
       businessSlug: string;
       businessName: string;
       role: SessionRole;
+      isSuperAdmin: boolean;
     } & DefaultSession["user"];
   }
 
@@ -26,6 +27,7 @@ declare module "next-auth" {
     businessSlug: string;
     businessName: string;
     role: SessionRole;
+    isSuperAdmin: boolean;
   }
 }
 
@@ -85,7 +87,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const membership = user.memberships[0];
-        if (!membership) {
+        if (!membership && !user.isSuperAdmin) {
           return null;
         }
 
@@ -93,11 +95,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: user.id,
           name: user.name,
           email: user.email,
-          memberId: membership.id,
-          businessId: membership.business.id,
-          businessSlug: membership.business.slug,
-          businessName: membership.business.name,
-          role: membership.role,
+          memberId: membership?.id ?? "",
+          businessId: membership?.business.id ?? "",
+          businessSlug: membership?.business.slug ?? "",
+          businessName: membership?.business.name ?? "Servix",
+          role: membership?.role ?? "ADMIN",
+          isSuperAdmin: user.isSuperAdmin,
         };
       },
     }),
@@ -111,6 +114,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.businessSlug = user.businessSlug;
         token.businessName = user.businessName;
         token.role = user.role;
+        token.isSuperAdmin = user.isSuperAdmin;
       }
       return token;
     },
@@ -122,6 +126,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.businessSlug = String(token.businessSlug);
         session.user.businessName = String(token.businessName);
         session.user.role = token.role as SessionRole;
+        session.user.isSuperAdmin = Boolean(token.isSuperAdmin);
       }
       return session;
     },

@@ -12,6 +12,14 @@ enum BusinessMode {
   TEAM
 }
 
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  SUSPENDED
+}
+
 enum MemberRole {
   ADMIN
   STAFF
@@ -45,6 +53,7 @@ model User {
   email        String           @unique
   phone        String?
   passwordHash String
+  isSuperAdmin Boolean          @default(false)
   memberships  BusinessMember[]
 
   createdAt DateTime @default(now())
@@ -62,8 +71,12 @@ model Business {
   primaryColor    String       @default("#850E35")
   secondaryColor  String       @default("#EE6983")
   accentColor     String       @default("#FFC4C4")
-  backgroundColor String       @default("#F5F5F5")
-  mode           BusinessMode @default(SOLO)
+  backgroundColor    String             @default("#F5F5F5")
+  mode               BusinessMode       @default(SOLO)
+  isActive           Boolean            @default(true)
+  plan               String             @default("TRIAL")
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  trialEndsAt        DateTime?
 
   members             BusinessMember[]
   invites             MemberInvite[]

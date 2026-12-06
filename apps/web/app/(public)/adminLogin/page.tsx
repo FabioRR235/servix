@@ -47,7 +47,13 @@ export default function AdminLoginPage() {
       }
 
       toast.success("Login realizado com sucesso!");
-      router.push("/admin/agenda");
+      const sessionRes = await fetch("/api/auth/session");
+      const sessionData = sessionRes.ok ? await sessionRes.json() : null;
+      if (sessionData?.user?.isSuperAdmin && !sessionData?.user?.businessId) {
+        router.push("/super-admin");
+      } else {
+        router.push("/admin/agenda");
+      }
       router.refresh();
     } catch {
       toast.error("Erro ao entrar. Tente novamente.");

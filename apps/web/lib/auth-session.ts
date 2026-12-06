@@ -50,6 +50,25 @@ export async function requireSession(
   };
 }
 
+export async function requireSuperAdmin() {
+  const session = await auth();
+  const user = session?.user;
+
+  if (!user || !user.id) {
+    throw new SessionError("Não autorizado", 401);
+  }
+
+  if (!user.isSuperAdmin) {
+    throw new SessionError("Acesso restrito ao Super Admin", 403);
+  }
+
+  return {
+    userId: user.id,
+    name: user.name ?? "",
+    email: user.email ?? "",
+  };
+}
+
 export function handleSessionError(error: unknown) {
   if (error instanceof SessionError) {
     return NextResponse.json({ error: error.message }, { status: error.status });

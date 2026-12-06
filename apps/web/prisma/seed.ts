@@ -48,14 +48,40 @@ async function main() {
   });
 
   const dbA = scopedDb(businessA.id);
-  const serviceA = await dbA.service.create({
-    data: {
-      name: "Corte Feminino",
-      price: 120.0,
-      durationMinutes: 60,
-      isActive: true,
-    } as never,
+  const existingServiceA = await dbA.service.findFirst({
+    where: { name: "Corte Feminino" },
   });
+  const serviceA =
+    existingServiceA ??
+    (await dbA.service.create({
+      data: {
+        name: "Corte Feminino",
+        price: 120.0,
+        durationMinutes: 60,
+        isActive: true,
+      } as never,
+    }));
+
+  for (let dayOfWeek = 1; dayOfWeek <= 6; dayOfWeek++) {
+    await dbA.scheduleConfig.upsert({
+      where: {
+        businessId_memberId_dayOfWeek: {
+          businessId: businessA.id,
+          memberId: memberA.id,
+          dayOfWeek,
+        },
+      },
+      update: {},
+      create: {
+        memberId: memberA.id,
+        dayOfWeek,
+        isOpen: true,
+        startTime: "09:00",
+        endTime: "18:00",
+        slotIntervalMinutes: 30,
+      } as never,
+    });
+  }
 
   await dbA.client.upsert({
     where: {
@@ -98,7 +124,7 @@ async function main() {
     },
   });
 
-  await rawDb.businessMember.upsert({
+  const memberB = await rawDb.businessMember.upsert({
     where: {
       userId_businessId: {
         userId: userB.id,
@@ -116,14 +142,40 @@ async function main() {
   });
 
   const dbB = scopedDb(businessB.id);
-  await dbB.service.create({
-    data: {
-      name: "Corte Masculino",
-      price: 60.0,
-      durationMinutes: 30,
-      isActive: true,
-    } as never,
+  const existingServiceB = await dbB.service.findFirst({
+    where: { name: "Corte Masculino" },
   });
+  if (!existingServiceB) {
+    await dbB.service.create({
+      data: {
+        name: "Corte Masculino",
+        price: 60.0,
+        durationMinutes: 30,
+        isActive: true,
+      } as never,
+    });
+  }
+
+  for (let dayOfWeek = 1; dayOfWeek <= 6; dayOfWeek++) {
+    await dbB.scheduleConfig.upsert({
+      where: {
+        businessId_memberId_dayOfWeek: {
+          businessId: businessB.id,
+          memberId: memberB.id,
+          dayOfWeek,
+        },
+      },
+      update: {},
+      create: {
+        memberId: memberB.id,
+        dayOfWeek,
+        isOpen: true,
+        startTime: "09:00",
+        endTime: "18:00",
+        slotIntervalMinutes: 30,
+      } as never,
+    });
+  }
 
   await dbB.client.upsert({
     where: {
@@ -140,7 +192,20 @@ async function main() {
     } as never,
   });
 
+  await rawDb.user.upsert({
+    where: { email: "admin@servix.com" },
+    update: { isSuperAdmin: true },
+    create: {
+      name: "Super Admin Servix",
+      email: "admin@servix.com",
+      phone: "11999990000",
+      passwordHash,
+      isSuperAdmin: true,
+    },
+  });
+
   console.log("Seed concluído:", {
+    superAdmin: "admin@servix.com",
     businessA: businessA.slug,
     memberA: memberA.id,
     serviceA: serviceA.id,
