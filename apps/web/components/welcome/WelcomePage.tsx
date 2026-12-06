@@ -10,17 +10,25 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { Button } from "../ui/button";
-import { BadgeCheck, Calendar, CalendarDays, ListCheck } from "lucide-react";
+import { BadgeCheck, Building2, Calendar, CalendarDays, ListCheck, LogIn } from "lucide-react";
 import { servicosMock } from "@/mocks/servicos/servicos";
 
 type WelcomePageProps = {
   businessName?: string;
+  businessSlug?: string;
   logoUrl?: string | null;
+  ctaHref?: string;
 };
 
-export function WelcomePage({ businessName, logoUrl }: WelcomePageProps) {
+export function WelcomePage({
+  businessName,
+  businessSlug,
+  logoUrl,
+  ctaHref,
+}: WelcomePageProps) {
   const router = useRouter();
   const services = Object.values(servicosMock);
+  const isBusinessView = Boolean(businessName && businessSlug);
   function formatDuration(minutes: number) {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
@@ -59,21 +67,47 @@ export function WelcomePage({ businessName, logoUrl }: WelcomePageProps) {
         </div>
 
         <h1 className="text-primary text-3xl md:text-5xl font-bold mb-4">
-          Agende seu horário sem complicação
+          {isBusinessView
+            ? "Agende seu horário sem complicação"
+            : "Sua agenda online, com a identidade do seu negócio"}
         </h1>
 
         <p className="text-muted-foreground max-w-md mx-auto mb-6">
-          Chega de esperar resposta no WhatsApp. Escolha seu serviço, veja
-          horários disponíveis e agende em segundos.
+          {isBusinessView
+            ? "Chega de esperar resposta no WhatsApp. Escolha seu serviço, veja horários disponíveis e agende em segundos."
+            : "Gerencie agendamentos, clientes, equipe e financeiro em um só lugar, com página exclusiva para seus clientes agendarem."}
         </p>
 
-        <Button
-          onClick={() => router.push("/login")}
-          className="bg-primary text-primary-foreground p-6 rounded-xl text-lg font-medium hover:opacity-90 transition"
-        >
-          <Calendar />
-          Agendar agora
-        </Button>
+        {isBusinessView ? (
+          <Button
+            onClick={() =>
+              router.push(ctaHref || `/b/${businessSlug}/login`)
+            }
+            className="bg-primary text-primary-foreground p-6 rounded-xl text-lg font-medium hover:opacity-90 transition cursor-pointer"
+          >
+            <Calendar />
+            Agendar agora
+          </Button>
+        ) : (
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button
+              onClick={() => router.push("/cadastro-negocio")}
+              className="bg-primary text-primary-foreground p-6 rounded-xl text-lg font-medium hover:opacity-90 transition cursor-pointer"
+            >
+              <Building2 />
+              Cadastrar meu negócio
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => router.push("/adminLogin")}
+              className="p-6 rounded-xl text-lg font-medium cursor-pointer"
+            >
+              <LogIn />
+              Entrar no painel
+            </Button>
+          </div>
+        )}
       </section>
 
       <section className="px-6 py-10 bg-muted">

@@ -2,10 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { CalendarDays, Clock, CircleDollarSign, Loader2, User } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
+  Clock,
+  Loader2,
+  Plus,
+  User,
+} from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { BottomNav } from "@/components/shared/nav/bottom-nav";
 import { Input } from "@/components/ui/input";
+import { useAuthStore } from "@/store/auth.store";
 
 type PublicBusiness = {
   id: string;
@@ -16,6 +26,7 @@ type PublicBusiness = {
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
+  backgroundColor?: string;
   mode: "SOLO" | "TEAM";
 };
 
@@ -33,10 +44,70 @@ type PublicMember = {
   serviceIds: string[];
 };
 
+const MESES = [
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
+];
+
+function formatDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDuration(minutes: number) {
+  if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest > 0 ? `${hours}h ${rest}m` : `${hours}h`;
+  }
+  return `${minutes}m`;
+}
+
+function generateCalendarDays(year: number, month: number) {
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const totalDays = lastDay.getDate();
+  const startWeekDay = firstDay.getDay();
+
+  const previousDays = Array.from({ length: startWeekDay }, (_, index) => {
+    const date = new Date(year, month, index - startWeekDay + 1);
+    return { date, outOfMonth: true };
+  });
+
+  const monthDays = Array.from({ length: totalDays }, (_, index) => {
+    const date = new Date(year, month, index + 1);
+    return { date, outOfMonth: false };
+  });
+
+  const totalCells = previousDays.length + monthDays.length;
+  const trailingDays = Array.from({ length: 42 - totalCells }, (_, index) => {
+    const date = new Date(year, month + 1, index + 1);
+    return { date, outOfMonth: true };
+  });
+
+  return [...previousDays, ...monthDays, ...trailingDays];
+}
+
 export default function PublicBookingPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const slug = params.slug;
+
+  const today = useMemo(() => new Date(), []);
+  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+  const [currentYear, setCurrentYear] = useState(today.getFullYear());
 
   const [loading, setLoading] = useState(true);
   const [business, setBusiness] = useState<PublicBusiness | null>(null);
@@ -44,10 +115,9 @@ export default function PublicBookingPage() {
   const [members, setMembers] = useState<PublicMember[]>([]);
 
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [showServices, setShowServices] = useState(true);
   const [selectedMemberId, setSelectedMemberId] = useState<string>("");
-  const [date, setDate] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10),
-  );
+  const [date, setDate] = useState<string>(() => formatDateKey(new Date()));
   const [slots, setSlots] = useState<string[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string>("");
@@ -55,7 +125,18 @@ export default function PublicBookingPage() {
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
   const [clientEmail, setClientEmail] = useState("");
+  const [editingClientInfo, setEditingClientInfo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const loggedClient = useAuthStore((s) => s.cliente);
+  const isLoggedClient = Boolean(loggedClient?.nome && loggedClient?.telefone);
+
+  useEffect(() => {
+    if (!loggedClient) return;
+    setClientName((prev) => prev || loggedClient.nome || "");
+    setClientPhone((prev) => prev || loggedClient.telefone || "");
+    setClientEmail((prev) => prev || loggedClient.email || "");
+  }, [loggedClient]);
 
   useEffect(() => {
     async function load() {
@@ -80,8 +161,18 @@ export default function PublicBookingPage() {
     if (slug) void load();
   }, [slug]);
 
+  const calendarDays = useMemo(
+    () => generateCalendarDays(currentYear, currentMonth),
+    [currentYear, currentMonth],
+  );
+
   const selectedServices = useMemo(
     () => services.filter((s) => selectedServiceIds.includes(s.id)),
+    [services, selectedServiceIds],
+  );
+
+  const availableServices = useMemo(
+    () => services.filter((s) => !selectedServiceIds.includes(s.id)),
     [services, selectedServiceIds],
   );
 
@@ -135,20 +226,57 @@ export default function PublicBookingPage() {
     if (business) void fetchSlots();
   }, [business, slug, date, totalDuration, selectedMemberId]);
 
-  function toggleService(id: string) {
-    setSelectedServiceIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (selectedServiceIds.length === 0 || !date || !selectedTime) {
-      toast.error("Selecione serviço, data e horário.");
+  function previousMonth() {
+    if (currentMonth === 0) {
+      setCurrentMonth(11);
+      setCurrentYear((y) => y - 1);
       return;
     }
-    if (!clientName.trim() || !clientPhone.trim()) {
-      toast.error("Informe seu nome e telefone.");
+    setCurrentMonth((m) => m - 1);
+  }
+
+  function nextMonth() {
+    if (currentMonth === 11) {
+      setCurrentMonth(0);
+      setCurrentYear((y) => y + 1);
+      return;
+    }
+    setCurrentMonth((m) => m + 1);
+  }
+
+  function selectDate(day: Date, outOfMonth: boolean) {
+    if (outOfMonth) return;
+    const todayZero = new Date();
+    todayZero.setHours(0, 0, 0, 0);
+    const dayZero = new Date(day);
+    dayZero.setHours(0, 0, 0, 0);
+    if (dayZero < todayZero) return;
+
+    setDate(formatDateKey(day));
+    setSelectedTime("");
+  }
+
+  function addService(id: string) {
+    setSelectedServiceIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setShowServices(false);
+  }
+
+  function removeService(id: string) {
+    setSelectedServiceIds((prev) => prev.filter((item) => item !== id));
+  }
+
+  const canBook = Boolean(
+    date &&
+      selectedTime &&
+      selectedServiceIds.length > 0 &&
+      clientName.trim() &&
+      clientPhone.trim() &&
+      !submitting,
+  );
+
+  async function handleConfirmBooking() {
+    if (!canBook) {
+      toast.error("Preencha serviço, data, horário e seus dados.");
       return;
     }
 
@@ -184,7 +312,7 @@ export default function PublicBookingPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
         <Loader2 className="size-6 animate-spin text-primary" />
       </div>
     );
@@ -192,7 +320,7 @@ export default function PublicBookingPage() {
 
   if (!business) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background p-6 text-center text-foreground">
         <h1 className="text-2xl font-bold">Negócio não encontrado</h1>
         <p className="text-sm text-muted-foreground">
           Verifique o link informado e tente novamente.
@@ -202,75 +330,261 @@ export default function PublicBookingPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-4 py-8">
-      <header className="mb-8 flex items-center gap-4">
-        {business.logoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={business.logoUrl}
-            alt={business.name}
-            className="h-12 w-12 rounded-xl object-cover"
-          />
-        )}
-        <div>
-          <h1 className="text-2xl font-bold text-primary">{business.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            Escolha os serviços, data e horário para agendar
-          </p>
-        </div>
-      </header>
+    <main className="min-h-screen bg-background px-4 py-5 pb-28 text-foreground">
+      <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="mx-auto flex min-h-[calc(100vh-40px)] w-full max-w-sm flex-col rounded-[2rem] bg-card px-4 py-6 pb-10 text-card-foreground shadow-sm lg:max-w-none">
+          <header className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="cursor-pointer text-foreground"
+                aria-label="Voltar"
+              >
+                <ArrowLeft size={20} />
+              </button>
 
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-3 font-semibold">1. Serviços</h2>
-            <div className="space-y-2">
-              {services.map((service) => {
-                const selected = selectedServiceIds.includes(service.id);
-                return (
+              {business.logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={business.logoUrl}
+                  alt={business.name}
+                  className="size-8 rounded-lg border border-border object-cover"
+                />
+              )}
+
+              <div>
+                <h1 className="text-sm font-bold leading-tight">
+                  {business.name}
+                </h1>
+                <p className="text-[11px] text-muted-foreground">
+                  Agendamento online
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <section>
+            <h2 className="mb-2 text-sm font-bold">Selecione a data</h2>
+
+            <div className="rounded-2xl bg-accent/40 p-4">
+              <div className="mb-4 flex items-center justify-between rounded-xl bg-primary px-4 py-3 text-primary-foreground">
+                <button
+                  type="button"
+                  onClick={previousMonth}
+                  className="cursor-pointer"
+                  aria-label="Mês anterior"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+
+                <strong className="text-sm">
+                  {MESES[currentMonth]} - {currentYear}
+                </strong>
+
+                <button
+                  type="button"
+                  onClick={nextMonth}
+                  className="cursor-pointer"
+                  aria-label="Próximo mês"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </div>
+
+              <div className="mb-3 grid grid-cols-7 text-center text-xs text-muted-foreground">
+                <span>Dom</span>
+                <span>Seg</span>
+                <span>Ter</span>
+                <span>Qua</span>
+                <span>Quin</span>
+                <span>Sex</span>
+                <span>Sab</span>
+              </div>
+
+              <div className="grid grid-cols-7 gap-y-4 text-center text-xs font-bold">
+                {calendarDays.map((item) => {
+                  const key = formatDateKey(item.date);
+                  const active = date === key;
+
+                  const todayZero = new Date();
+                  todayZero.setHours(0, 0, 0, 0);
+
+                  const dayZero = new Date(item.date);
+                  dayZero.setHours(0, 0, 0, 0);
+
+                  const past = dayZero < todayZero;
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={item.outOfMonth || past}
+                      onClick={() => selectDate(item.date, item.outOfMonth)}
+                      className={`mx-auto flex size-8 items-center justify-center rounded-full transition ${
+                        active
+                          ? "bg-primary text-primary-foreground"
+                          : item.outOfMonth || past
+                            ? "text-muted-foreground/40"
+                            : "cursor-pointer text-foreground hover:bg-primary/15"
+                      }`}
+                    >
+                      {String(item.date.getDate()).padStart(2, "0")}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-5 space-y-3">
+            {selectedServices.length > 0 && (
+              <div className="space-y-3">
+                {selectedServices.slice(0, 1).map((service) => (
                   <button
                     key={service.id}
                     type="button"
-                    onClick={() => toggleService(service.id)}
-                    className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
-                      selected
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:border-primary/50"
-                    }`}
+                    onClick={() => removeService(service.id)}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-md border border-border bg-muted px-3 py-3 text-xs font-semibold"
                   >
-                    <span className="font-medium">{service.name}</span>
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="flex items-center gap-1 text-muted-foreground">
-                        <Clock className="size-3.5 text-primary" />
-                        {service.durationMinutes} min
+                    <span>{service.name}</span>
+
+                    <div className="flex items-center gap-2">
+                      <span className="flex items-center gap-1">
+                        <Clock
+                          size={14}
+                          className="rounded-full bg-primary p-0.5 text-primary-foreground"
+                        />
+                        {formatDuration(service.durationMinutes)}
                       </span>
-                      <span className="flex items-center gap-1 font-semibold text-primary">
-                        <CircleDollarSign className="size-3.5" />
+
+                      <span className="flex items-center gap-1">
+                        <CircleDollarSign
+                          size={14}
+                          className="text-green-700"
+                        />
                         R$ {service.price.toFixed(2)}
                       </span>
                     </div>
                   </button>
-                );
-              })}
-            </div>
+                ))}
+
+                {selectedServices.length > 1 && (
+                  <div className="rounded-md border border-border bg-muted px-3 py-2">
+                    {selectedServices.slice(1).map((service) => (
+                      <button
+                        key={service.id}
+                        type="button"
+                        onClick={() => removeService(service.id)}
+                        className="flex w-full cursor-pointer items-center justify-between py-3 text-xs font-semibold"
+                      >
+                        <span>{service.name}</span>
+
+                        <div className="flex items-center gap-2">
+                          <span className="flex items-center gap-1">
+                            <Clock
+                              size={14}
+                              className="rounded-full bg-primary p-0.5 text-primary-foreground"
+                            />
+                            {formatDuration(service.durationMinutes)}
+                          </span>
+
+                          <span className="flex items-center gap-1">
+                            <CircleDollarSign
+                              size={14}
+                              className="text-green-700"
+                            />
+                            R$ {service.price.toFixed(2)}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(showServices || selectedServices.length === 0) &&
+              availableServices.length > 0 && (
+                <div className="rounded-md border border-border bg-muted px-3 py-3">
+                  <div className="space-y-2">
+                    <h3 className="px-1 pb-1 text-xs font-bold text-foreground">
+                      Selecione o serviço
+                    </h3>
+
+                    {availableServices.map((service) => (
+                      <button
+                        key={service.id}
+                        type="button"
+                        onClick={() => addService(service.id)}
+                        className="flex w-full cursor-pointer items-center justify-between rounded-lg bg-card px-2 py-3 text-left text-xs font-semibold text-card-foreground transition hover:bg-background"
+                      >
+                        <span>{service.name}</span>
+
+                        <div className="flex items-center gap-2">
+                          <span className="flex items-center gap-1">
+                            <Clock
+                              size={14}
+                              className="rounded-full bg-primary p-0.5 text-primary-foreground"
+                            />
+                            {formatDuration(service.durationMinutes)}
+                          </span>
+
+                          <span className="flex items-center gap-1">
+                            <CircleDollarSign
+                              size={14}
+                              className="text-green-700"
+                            />
+                            R$ {service.price.toFixed(2)}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {selectedServices.length > 0 &&
+              selectedServiceIds.length < services.length && (
+                <button
+                  type="button"
+                  onClick={() => setShowServices((prev) => !prev)}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-primary py-3 text-xs font-bold text-primary"
+                >
+                  {showServices ? "Fechar" : "Adicionar Serviço"}
+                  <Plus size={16} />
+                </button>
+              )}
           </section>
 
           {eligibleMembers.length > 1 && (
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <h2 className="mb-3 flex items-center gap-2 font-semibold">
+            <section className="mt-5 space-y-2">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold">
                 <User className="size-4 text-primary" />
-                2. Profissional
+                Profissional
               </h2>
+
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedMemberId("")}
+                  className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    selectedMemberId === ""
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary"
+                  }`}
+                >
+                  Qualquer profissional
+                </button>
                 {eligibleMembers.map((member) => (
                   <button
                     key={member.id}
                     type="button"
                     onClick={() => setSelectedMemberId(member.id)}
-                    className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${
+                    className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                       selectedMemberId === member.id
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border hover:border-primary"
+                        : "border-border bg-card text-foreground hover:border-primary"
                     }`}
                   >
                     {member.name}
@@ -280,88 +594,240 @@ export default function PublicBookingPage() {
             </section>
           )}
 
-          <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold">
-              <CalendarDays className="size-4 text-primary" />
-              Data e horário
-            </h2>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="mb-4 h-11"
-            />
+          <section className="mt-8">
+            <h2 className="mb-4 text-sm font-bold">Selecione a hora</h2>
 
-            {totalDuration === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Selecione ao menos um serviço para ver os horários.
+            {totalDuration === 0 && (
+              <p className="text-center text-sm text-muted-foreground">
+                Selecione pelo menos um serviço para ver os horários.
               </p>
-            ) : loadingSlots ? (
-              <p className="text-sm text-muted-foreground">
+            )}
+
+            {totalDuration > 0 && loadingSlots && (
+              <p className="text-center text-sm text-muted-foreground">
                 Buscando horários disponíveis...
               </p>
-            ) : slots.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nenhum horário disponível nesta data.
+            )}
+
+            {totalDuration > 0 && !loadingSlots && slots.length === 0 && (
+              <p className="text-center text-sm text-muted-foreground">
+                Nenhum horário disponível para esta data.
               </p>
-            ) : (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {slots.map((slot) => (
-                  <button
-                    key={slot}
-                    type="button"
-                    onClick={() => setSelectedTime(slot)}
-                    className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
-                      selectedTime === slot
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border hover:border-primary"
-                    }`}
-                  >
-                    {slot}
-                  </button>
-                ))}
-              </div>
+            )}
+
+            {totalDuration > 0 && !loadingSlots && slots.length > 0 && (
+              <>
+                <p className="mb-5 text-center text-3xl font-bold text-primary">
+                  {selectedTime || "Selecione"}
+                </p>
+
+                <div className="grid grid-cols-3 gap-3">
+                  {slots.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => setSelectedTime(slot)}
+                      className={`cursor-pointer rounded-xl border px-3 py-4 text-lg font-bold transition ${
+                        selectedTime === slot
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground hover:border-primary"
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
           </section>
+
+          <section className="mt-8 space-y-3 lg:hidden">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold">Seus dados</h2>
+              {isLoggedClient && (
+                <button
+                  type="button"
+                  onClick={() => setEditingClientInfo((prev) => !prev)}
+                  className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+                >
+                  {editingClientInfo ? "Usar dados da conta" : "Alterar"}
+                </button>
+              )}
+            </div>
+
+            {isLoggedClient && !editingClientInfo ? (
+              <div className="rounded-xl border border-border bg-muted/50 px-3 py-2.5 text-xs">
+                <p className="font-semibold text-foreground">{clientName}</p>
+                <p className="text-muted-foreground">
+                  {clientPhone}
+                  {clientEmail ? ` • ${clientEmail}` : ""}
+                </p>
+              </div>
+            ) : (
+              <>
+                <Input
+                  placeholder="Seu nome *"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                />
+                <Input
+                  placeholder="Seu WhatsApp / Telefone *"
+                  value={clientPhone}
+                  onChange={(e) => setClientPhone(e.target.value)}
+                />
+                <Input
+                  type="email"
+                  placeholder="Seu e-mail (opcional)"
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                />
+              </>
+            )}
+          </section>
+
+          <div className="mt-auto pt-8 lg:hidden">
+            <div className="mb-4 rounded-xl bg-muted px-4 py-3 text-xs">
+              <div className="flex justify-between">
+                <span>Total</span>
+                <strong>R$ {totalPrice.toFixed(2).replace(".", ",")}</strong>
+              </div>
+
+              <div className="mt-1 flex justify-between">
+                <span>Duração</span>
+                <strong>{totalDuration} min</strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={!canBook}
+              onClick={handleConfirmBooking}
+              className={`w-full rounded-lg py-4 text-sm font-bold transition ${
+                canBook
+                  ? "cursor-pointer bg-primary text-primary-foreground"
+                  : "cursor-not-allowed bg-muted text-muted-foreground"
+              }`}
+            >
+              {submitting ? "Confirmando..." : "Confirmar agendamento"}
+            </button>
+          </div>
         </div>
 
-        <aside className="h-fit space-y-5 rounded-2xl border border-border bg-card p-5">
-          <h2 className="font-semibold">Seus dados</h2>
-          <div className="space-y-3">
-            <Input
-              placeholder="Nome completo"
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-            />
-            <Input
-              placeholder="Telefone / WhatsApp"
-              value={clientPhone}
-              onChange={(e) => setClientPhone(e.target.value)}
-            />
-            <Input
-              type="email"
-              placeholder="E-mail (opcional)"
-              value={clientEmail}
-              onChange={(e) => setClientEmail(e.target.value)}
-            />
-          </div>
+        <aside className="hidden h-fit rounded-[2rem] bg-card p-6 text-card-foreground shadow-sm lg:block">
+          <h2 className="mb-6 text-xl font-bold">Resumo do agendamento</h2>
 
-          <div className="space-y-2 border-t border-border pt-4 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Duração total</span>
+          <div className="space-y-4 text-sm">
+            <div className="flex justify-between border-b border-border pb-3">
+              <span className="text-muted-foreground">Data</span>
+              <strong>
+                {date
+                  ? new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR")
+                  : "-"}
+              </strong>
+            </div>
+
+            <div className="flex justify-between border-b border-border pb-3">
+              <span className="text-muted-foreground">Horário</span>
+              <strong>{selectedTime || "-"}</strong>
+            </div>
+
+            <div className="border-b border-border pb-3">
+              <div className="mb-2 flex justify-between">
+                <span className="text-muted-foreground">Serviços</span>
+                <strong>{selectedServices.length}</strong>
+              </div>
+
+              {selectedServices.length > 0 && (
+                <div className="space-y-2">
+                  {selectedServices.map((service) => (
+                    <div
+                      key={service.id}
+                      className="flex justify-between rounded-lg bg-muted px-3 py-2 text-xs font-semibold"
+                    >
+                      <span>{service.name}</span>
+                      <span>R$ {service.price.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-between border-b border-border pb-3">
+              <span className="text-muted-foreground">Duração</span>
               <strong>{totalDuration} min</strong>
             </div>
-            <div className="flex justify-between text-base">
+
+            <div className="flex justify-between text-lg">
               <span className="font-semibold">Total</span>
-              <strong className="text-primary">R$ {totalPrice.toFixed(2)}</strong>
+              <strong className="text-primary">
+                R$ {totalPrice.toFixed(2).replace(".", ",")}
+              </strong>
             </div>
           </div>
 
-          <Button type="submit" className="h-11 w-full" disabled={submitting}>
+          <div className="mt-6 space-y-3 border-t border-border pt-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">Seus dados</h3>
+              {isLoggedClient && (
+                <button
+                  type="button"
+                  onClick={() => setEditingClientInfo((prev) => !prev)}
+                  className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+                >
+                  {editingClientInfo ? "Usar dados da conta" : "Alterar"}
+                </button>
+              )}
+            </div>
+
+            {isLoggedClient && !editingClientInfo ? (
+              <div className="rounded-xl border border-border bg-muted/50 px-3 py-2.5 text-xs">
+                <p className="font-semibold text-foreground">{clientName}</p>
+                <p className="text-muted-foreground">
+                  {clientPhone}
+                  {clientEmail ? ` • ${clientEmail}` : ""}
+                </p>
+              </div>
+            ) : (
+              <>
+                <Input
+                  placeholder="Seu nome *"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                />
+                <Input
+                  placeholder="Seu WhatsApp / Telefone *"
+                  value={clientPhone}
+                  onChange={(e) => setClientPhone(e.target.value)}
+                />
+                <Input
+                  type="email"
+                  placeholder="Seu e-mail (opcional)"
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                />
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={!canBook}
+            onClick={handleConfirmBooking}
+            className={`mt-6 w-full rounded-xl py-4 text-sm font-bold transition ${
+              canBook
+                ? "cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
+                : "cursor-not-allowed bg-muted text-muted-foreground"
+            }`}
+          >
             {submitting ? "Confirmando..." : "Confirmar agendamento"}
-          </Button>
+          </button>
         </aside>
-      </form>
+      </div>
+      <BottomNav
+        basePath={`/b/${slug}`}
+        logoUrl={business.logoUrl}
+        businessName={business.name}
+      />
     </main>
   );
 }

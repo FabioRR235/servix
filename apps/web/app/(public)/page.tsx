@@ -8,6 +8,7 @@ export default async function Home() {
   return (
     <WelcomePage
       businessName={business?.name}
+      businessSlug={business?.slug}
       logoUrl={business?.logoUrl}
     />
   );

@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { headers } from "next/headers";
 import { rawDb } from "@/lib/db";
 
 const businessThemeSelect = {
@@ -23,25 +23,69 @@ export type ActiveBusinessTheme = {
   backgroundColor: string;
 };
 
-/**
- * Resolves the active business for theming and branding:
- * uses the authenticated session's businessId when present,
- * otherwise falls back to the first registered business.
- */
-export async function getActiveBusiness(): Promise<ActiveBusinessTheme | null> {
-  const session = await auth();
-  const businessId = session?.user?.businessId;
+function extractSubdomainFromHost(rawHost: string | null): string | null {
+  if (!rawHost) return null;
 
-  if (businessId) {
-    const business = await rawDb.business.findUnique({
-      where: { id: businessId },
-      select: businessThemeSelect,
-    });
-    if (business) return business;
+  const host = rawHost.split(":")[0].trim().toLowerCase();
+  if (!host || host === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    return null;
   }
 
-  return rawDb.business.findFirst({
-    orderBy: { createdAt: "asc" },
+  const rootDomain = (
+    process.env.NEXT_PUBLIC_ROOT_DOMAIN ||
+    process.env.ROOT_DOMAIN ||
+    ""
+  )
+    .split(":")[0]
+    .trim()
+    .toLowerCase();
+
+  if (rootDomain) {
+    if (host === rootDomain || host === `www.${rootDomain}`) {
+      return null;
+    }
+    if (host.endsWith(`.${rootDomain}`)) {
+      const sub = host.slice(0, -(rootDomain.length + 1));
+      if (!sub || sub === "www" || sub.includes(".")) return null;
+      return sub;
+    }
+    return null;
+  }
+
+  if (host.endsWith(".localhost")) {
+    const sub = host.slice(0, -".localhost".length);
+    return sub && sub !== "www" && !sub.includes(".") ? sub : null;
+  }
+
+  // Default Vercel preview/production domains (e.g. app.vercel.app) are root hosts
+  if (host.endsWith(".vercel.app")) {
+    return null;
+  }
+
+  const parts = host.split(".");
+  if (parts.length >= 3 && parts[0] !== "www") {
+    return parts[0];
+  }
+
+  return null;
+}
+
+/**
+ * Resolves a business from the request Host subdomain when present.
+ * On the root domain (e.g. servix.com or localhost:3000), returns null so `/`
+ * always renders the Servix institutional experience (signup & login).
+ */
+export async function getActiveBusiness(): Promise<ActiveBusinessTheme | null> {
+  const reqHeaders = await headers();
+  const host = reqHeaders.get("x-forwarded-host") ?? reqHeaders.get("host");
+  const subdomain = extractSubdomainFromHost(host);
+
+  if (!subdomain) {
+    return null;
+  }
+
+  return rawDb.business.findUnique({
+    where: { slug: subdomain },
     select: businessThemeSelect,
   });
 }
