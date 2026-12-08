@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -22,9 +22,14 @@ import {
 } from "recharts";
 
 import { Button } from "@/components/ui/button";
-import { horariosMock } from "@/mocks/horarios/horarios";
+import { DEFAULT_CONFIG } from "@/components/horarios/contants";
 import { useAppointmentSummaries } from "@/hooks/useAppointments";
-import type { AppointmentStatus, AppointmentSummary, DayConfig } from "@/types";
+import type {
+  AppointmentStatus,
+  AppointmentSummary,
+  DayConfig,
+  WeekConfig,
+} from "@/types";
 import { getAppointmentStatusLabel } from "@/utils/domain-labels";
 
 type AgendaView = "list" | "tracking" | "calendar";
@@ -125,8 +130,8 @@ function formatTime(dateStr: string) {
   });
 }
 
-function getScheduleForDate(date: Date): DayConfig {
-  return horariosMock[DAY_KEYS[date.getDay()]];
+function getScheduleForDate(date: Date, weekConfig: WeekConfig): DayConfig {
+  return weekConfig[DAY_KEYS[date.getDay()]];
 }
 
 function isCancelledStatus(status: AppointmentStatus) {
@@ -200,6 +205,56 @@ export default function AgendaPage() {
   const [referenceDate, setReferenceDate] = useState<Date>(() =>
     startOfDay(new Date()),
   );
+  const [weekConfig, setWeekConfig] = useState<WeekConfig>(DEFAULT_CONFIG);
+
+  useEffect(() => {
+    async function loadSchedule() {
+      try {
+        const res = await fetch("/api/admin/schedules", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          schedules: Array<{
+            dayOfWeek: number;
+            isOpen: boolean;
+            startTime: string;
+            endTime: string;
+          }>;
+          breaks: Array<{
+            id: string;
+            dayOfWeek: number;
+            startTime: string;
+            endTime: string;
+          }>;
+        };
+        if (data.schedules.length === 0) return;
+        setWeekConfig((prev) => {
+          const next: WeekConfig = { ...prev };
+          for (const s of data.schedules) {
+            const key = DAY_KEYS[s.dayOfWeek];
+            if (!key) continue;
+            next[key] = {
+              active: s.isOpen,
+              blocked: false,
+              open: s.startTime,
+              close: s.endTime,
+              breaks: data.breaks
+                .filter((b) => b.dayOfWeek === s.dayOfWeek)
+                .map((b) => ({
+                  id: b.id,
+                  start: b.startTime,
+                  end: b.endTime,
+                  label: "Pausa",
+                })),
+            };
+          }
+          return next;
+        });
+      } catch {
+        // Fallback to DEFAULT_CONFIG
+      }
+    }
+    void loadSchedule();
+  }, []);
 
   const { data: appointments = [] } = useAppointmentSummaries();
 
@@ -256,7 +311,7 @@ export default function AgendaPage() {
         (a, b) =>
           new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
       );
-  }, [appointments, period, referenceDate]);
+  }, [appointments, period, referenceDate, weekConfig]);
 
   const groupedListAppointments = useMemo(() => {
     const groups = new Map<
@@ -305,7 +360,7 @@ export default function AgendaPage() {
       const date = addDays(start, offset);
       return {
         date,
-        schedule: getScheduleForDate(date),
+        schedule: getScheduleForDate(date, weekConfig),
         appointments: appointments
           .filter(
             (a) => isSameDay(a.startsAt, date) && !isCancelledStatus(a.status),
@@ -316,7 +371,7 @@ export default function AgendaPage() {
           ),
       };
     });
-  }, [appointments, period, referenceDate]);
+  }, [appointments, period, referenceDate, weekConfig]);
 
   const calendarMonthCells = useMemo(() => {
     const monthStart = startOfMonth(referenceDate);

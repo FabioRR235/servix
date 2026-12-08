@@ -16,6 +16,7 @@ export type ExistingAppointmentRange = {
   startsAt: Date;
   endsAt: Date;
   status: string;
+  pendingExpiresAt?: Date | null;
 };
 
 export type CalculateAvailabilityInput = {
@@ -40,22 +41,31 @@ export function minutesToTime(totalMinutes: number): string {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(timezone: string): Intl.DateTimeFormat {
+  let fmt = formatterCache.get(timezone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    formatterCache.set(timezone, fmt);
+  }
+  return fmt;
+}
+
 /**
  * Computes the UTC offset in minutes for a given UTC instant and IANA timezone.
  */
 function getTimezoneOffsetMinutes(utcDate: Date, timezone: string): number {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-
-  const parts = formatter.formatToParts(utcDate);
+  const parts = getFormatter(timezone).formatToParts(utcDate);
   const map: Record<string, number> = {};
   for (const part of parts) {
     if (part.type !== "literal") {
@@ -93,6 +103,44 @@ export function zonedDateTimeToUtc(
     return new Date(naiveUtc.getTime() - offset2 * 60_000);
   }
   return candidate;
+}
+
+export function isValidCalendarDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [year, month, day] = dateStr.split("-").map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+export function isWithinBookingWindow(
+  dateStr: string,
+  timezone: string,
+  maxDaysAhead = 90,
+  now = new Date(),
+): boolean {
+  if (!isValidCalendarDate(dateStr)) return false;
+  const todayParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const map: Record<string, string> = {};
+  for (const p of todayParts) {
+    if (p.type !== "literal") map[p.type] = p.value;
+  }
+  const todayStr = `${map.year}-${map.month}-${map.day}`;
+  if (dateStr < todayStr) return false;
+
+  const targetMs = Date.parse(`${dateStr}T00:00:00Z`);
+  const todayMs = Date.parse(`${todayStr}T00:00:00Z`);
+  const diffDays = (targetMs - todayMs) / (24 * 60 * 60_000);
+  return diffDays <= maxDaysAhead;
 }
 
 export function getDayOfWeekFromDateStr(dateStr: string): number {
@@ -138,9 +186,17 @@ export function calcularHorarios(input: CalculateAvailabilityInput): string[] {
       end: parseTimeToMinutes(b.endTime),
     }));
 
-  const activeAppointments = existingAppointments.filter(
-    (a) => a.status !== "CANCELED" && a.status !== "NO_SHOW",
-  );
+  const activeAppointments = existingAppointments.filter((a) => {
+    if (a.status === "CANCELED" || a.status === "NO_SHOW") return false;
+    if (
+      a.status === "PENDING" &&
+      a.pendingExpiresAt &&
+      a.pendingExpiresAt <= now
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   const slots: string[] = [];
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rawDb, scopedDb } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const createReviewSchema = z.object({
   token: z.string().min(1, "Token de avaliação obrigatório"),
@@ -13,6 +14,15 @@ type Params = {
 };
 
 export async function POST(req: Request, { params }: Params) {
+  const ip = getClientIp(req);
+  const rate = await checkRateLimit(`public:review:${ip}`, 10, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Muitas tentativas. Tente novamente em instantes." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+    );
+  }
+
   const { id } = await params;
   const body = await req.json().catch(() => null);
   const parsed = createReviewSchema.safeParse(body);
@@ -57,16 +67,34 @@ export async function POST(req: Request, { params }: Params) {
     );
   }
 
-  const db = scopedDb(appointment.businessId);
-  const review = await db.review.create({
-    data: {
-      appointmentId: appointment.id,
-      clientId: appointment.clientId,
-      memberId: appointment.memberId,
-      rating: parsed.data.rating,
-      comment: parsed.data.comment || null,
-    } as never,
-  });
+  try {
+    const db = scopedDb(appointment.businessId);
+    const review = await db.review.create({
+      data: {
+        appointmentId: appointment.id,
+        clientId: appointment.clientId,
+        memberId: appointment.memberId,
+        rating: parsed.data.rating,
+        comment: parsed.data.comment || null,
+      } as never,
+    });
 
-  return NextResponse.json(review, { status: 201 });
+    return NextResponse.json(review, { status: 201 });
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: string }).code
+        : undefined;
+    if (code === "P2002") {
+      return NextResponse.json(
+        { error: "Este atendimento já foi avaliado" },
+        { status: 409 },
+      );
+    }
+    console.error("Erro ao criar avaliação:", error);
+    return NextResponse.json(
+      { error: "Erro ao registrar avaliação" },
+      { status: 500 },
+    );
+  }
 }

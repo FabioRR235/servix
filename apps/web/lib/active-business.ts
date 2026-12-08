@@ -1,11 +1,12 @@
 import { headers } from "next/headers";
 import { rawDb } from "@/lib/db";
+import { resolveLogoUrl } from "@/lib/storage";
 
 const businessThemeSelect = {
   id: true,
   name: true,
   slug: true,
-  logoUrl: true,
+  logoKey: true,
   primaryColor: true,
   secondaryColor: true,
   accentColor: true,
@@ -84,8 +85,21 @@ export async function getActiveBusiness(): Promise<ActiveBusinessTheme | null> {
     return null;
   }
 
-  return rawDb.business.findUnique({
+  const business = await rawDb.business.findUnique({
     where: { slug: subdomain },
     select: businessThemeSelect,
   });
+
+  if (!business) return null;
+
+  return {
+    id: business.id,
+    name: business.name,
+    slug: business.slug,
+    logoUrl: resolveLogoUrl(business.logoKey),
+    primaryColor: business.primaryColor,
+    secondaryColor: business.secondaryColor,
+    accentColor: business.accentColor,
+    backgroundColor: business.backgroundColor,
+  };
 }

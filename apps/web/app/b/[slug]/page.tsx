@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { WelcomePage } from "@/components/welcome/WelcomePage";
 import { rawDb } from "@/lib/db";
+import { resolveLogoUrl } from "@/lib/storage";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -14,7 +15,7 @@ export default async function BusinessSlugRootPage({ params }: Props) {
     select: {
       name: true,
       slug: true,
-      logoUrl: true,
+      logoKey: true,
     },
   });
 
@@ -26,8 +27,8 @@ export default async function BusinessSlugRootPage({ params }: Props) {
     <WelcomePage
       businessName={business.name}
       businessSlug={business.slug}
-      logoUrl={business.logoUrl}
-      ctaHref={`/b/${business.slug}/login`}
+      logoUrl={resolveLogoUrl(business.logoKey)}
+      ctaHref={`/b/${business.slug}/agendar`}
     />
   );
 }

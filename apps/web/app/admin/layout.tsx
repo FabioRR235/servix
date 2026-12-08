@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { BusinessThemeProvider } from "@/components/shared/BusinessThemeProvider";
 import { AdminLayout } from "@/components/shared/nav/admin-layout";
 import { rawDb } from "@/lib/db";
+import { resolveLogoUrl } from "@/lib/storage";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -12,7 +13,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         where: { id: businessId },
         select: {
           name: true,
-          logoUrl: true,
+          logoKey: true,
           primaryColor: true,
           secondaryColor: true,
           accentColor: true,
@@ -30,7 +31,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     >
       <AdminLayout
         businessName={business?.name}
-        logoUrl={business?.logoUrl}
+        logoUrl={resolveLogoUrl(business?.logoKey)}
         userName={session?.user?.name}
       >
         {children}

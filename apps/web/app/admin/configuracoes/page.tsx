@@ -12,6 +12,7 @@ export default function ConfiguracoesPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [logoKey, setLogoKey] = useState<string | null>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [primaryColor, setPrimaryColor] = useState("#850E35");
   const [secondaryColor, setSecondaryColor] = useState("#EE6983");
@@ -28,6 +29,7 @@ export default function ConfiguracoesPage() {
         const data = await res.json();
         setName(data.name ?? "");
         setSlug(data.slug ?? "");
+        setLogoKey(data.logoKey ?? null);
         setLogoUrl(data.logoUrl ?? null);
         setPrimaryColor(data.primaryColor ?? "#850E35");
         setSecondaryColor(data.secondaryColor ?? "#EE6983");
@@ -56,7 +58,8 @@ export default function ConfiguracoesPage() {
       toast.error(data.error ?? "Erro ao enviar logo.");
       return;
     }
-    setLogoUrl(data.url);
+    setLogoKey(data.key ?? null);
+    setLogoUrl(data.url ?? null);
     toast.success("Logo enviada! Clique em salvar para aplicar.");
   }
 
@@ -79,7 +82,7 @@ export default function ConfiguracoesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          logoUrl,
+          logoKey,
           primaryColor,
           secondaryColor,
           accentColor,

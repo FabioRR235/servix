@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { rawDb, scopedDb } from "@/lib/db";
 import { toMoneyNumber } from "@/lib/money";
+import { resolveLogoUrl } from "@/lib/storage";
 
 type Params = {
   params: Promise<{ slug: string }>;
@@ -16,7 +17,7 @@ export async function GET(_req: Request, { params }: Params) {
       name: true,
       slug: true,
       timezone: true,
-      logoUrl: true,
+      logoKey: true,
       primaryColor: true,
       secondaryColor: true,
       accentColor: true,
@@ -40,13 +41,31 @@ export async function GET(_req: Request, { params }: Params) {
       include: {
         user: { select: { name: true } },
         memberServices: { select: { serviceId: true } },
+        scheduleConfigs: {
+          where: { isOpen: true },
+          select: { dayOfWeek: true },
+        },
+        blockedDates: {
+          select: { date: true },
+        },
       },
       orderBy: { createdAt: "asc" },
     }),
   ]);
 
   return NextResponse.json({
-    business,
+    business: {
+      id: business.id,
+      name: business.name,
+      slug: business.slug,
+      timezone: business.timezone,
+      logoUrl: resolveLogoUrl(business.logoKey),
+      primaryColor: business.primaryColor,
+      secondaryColor: business.secondaryColor,
+      accentColor: business.accentColor,
+      backgroundColor: business.backgroundColor,
+      mode: business.mode,
+    },
     services: services.map((s) => ({
       ...s,
       price: toMoneyNumber(s.price),
@@ -56,6 +75,8 @@ export async function GET(_req: Request, { params }: Params) {
       name: m.user.name,
       role: m.role,
       serviceIds: m.memberServices.map((ms) => ms.serviceId),
+      openDays: m.scheduleConfigs.map((sc) => sc.dayOfWeek),
+      blockedDates: m.blockedDates.map((bd) => bd.date.toISOString().slice(0, 10)),
     })),
   });
 }

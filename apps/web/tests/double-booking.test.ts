@@ -1,52 +1,98 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { withSerializableRetry } from "../lib/db";
 
-/**
- * Tests the atomic slot-reservation guard used to prevent double booking
- * when two concurrent requests attempt to book the exact same time window.
- */
-test("concurrent booking attempts for the same slot allow only one winner", async () => {
-  const booked: Array<{ memberId: string; startsAt: Date; endsAt: Date }> = [];
-  let lock = Promise.resolve();
+test("withSerializableRetry retries P2034 up to max tries and succeeds", async () => {
+  let attempts = 0;
+  const result = await withSerializableRetry(async () => {
+    attempts += 1;
+    if (attempts < 3) {
+      const err = new Error("Serialization failure") as Error & { code?: string };
+      err.code = "P2034";
+      throw err;
+    }
+    return "ok";
+  }, 3);
 
-  async function reserveSlot(
-    memberId: string,
-    startsAt: Date,
-    endsAt: Date,
-  ): Promise<{ ok: true } | { ok: false; status: 409 }> {
-    // Simulates Serializable transaction serialization on the member's slot range
-    const run = lock.then(async () => {
-      const conflict = booked.some(
-        (b) =>
-          b.memberId === memberId &&
-          b.startsAt < endsAt &&
-          b.endsAt > startsAt,
-      );
-      if (conflict) {
-        return { ok: false as const, status: 409 as const };
-      }
-      booked.push({ memberId, startsAt, endsAt });
-      return { ok: true as const };
-    });
-    lock = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    return run;
+  assert.equal(result, "ok");
+  assert.equal(attempts, 3);
+});
+
+test("withSerializableRetry stops after exhausting tries on P2034", async () => {
+  let attempts = 0;
+  await assert.rejects(
+    () =>
+      withSerializableRetry(async () => {
+        attempts += 1;
+        const err = new Error("Serialization failure") as Error & { code?: string };
+        err.code = "P2034";
+        throw err;
+      }, 2),
+    /Serialization failure/,
+  );
+  assert.equal(attempts, 2);
+});
+
+test("postgres exclusion constraint rejects overlapping active appointments", async (t) => {
+  if (!process.env.RUN_PG_INTEGRATION_TESTS) {
+    t.skip("Defina RUN_PG_INTEGRATION_TESTS=1 com Postgres ativo para rodar o teste de concorrência real.");
+    return;
   }
 
-  const startsAt = new Date("2027-01-11T12:00:00.000Z");
-  const endsAt = new Date("2027-01-11T12:30:00.000Z");
+  const { rawDb } = await import("../lib/db");
+  const slug = `test-conc-${Date.now()}`;
 
-  const [r1, r2] = await Promise.all([
-    reserveSlot("member_1", startsAt, endsAt),
-    reserveSlot("member_1", startsAt, endsAt),
-  ]);
+  const user = await rawDb.user.create({
+    data: {
+      name: "Test Prof",
+      email: `${slug}@example.com`,
+      passwordHash: "hash",
+    },
+  });
+  const business = await rawDb.business.create({
+    data: { name: "Test Biz", slug },
+  });
+  const member = await rawDb.businessMember.create({
+    data: { userId: user.id, businessId: business.id, role: "ADMIN" },
+  });
+  const client = await rawDb.client.create({
+    data: { businessId: business.id, name: "Client", phone: "11999999999" },
+  });
 
-  const successes = [r1, r2].filter((r) => r.ok);
-  const conflicts = [r1, r2].filter((r) => !r.ok && r.status === 409);
+  const startsAt = new Date("2028-05-10T14:00:00.000Z");
+  const endsAt = new Date("2028-05-10T14:30:00.000Z");
 
-  assert.equal(successes.length, 1);
-  assert.equal(conflicts.length, 1);
-  assert.equal(booked.length, 1);
+  try {
+    const results = await Promise.allSettled([
+      rawDb.appointment.create({
+        data: {
+          businessId: business.id,
+          clientId: client.id,
+          memberId: member.id,
+          startsAt,
+          endsAt,
+          status: "CONFIRMED",
+        },
+      }),
+      rawDb.appointment.create({
+        data: {
+          businessId: business.id,
+          clientId: client.id,
+          memberId: member.id,
+          startsAt,
+          endsAt,
+          status: "CONFIRMED",
+        },
+      }),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === "fulfilled");
+    const rejected = results.filter((r) => r.status === "rejected");
+
+    assert.equal(fulfilled.length, 1);
+    assert.equal(rejected.length, 1);
+  } finally {
+    await rawDb.business.delete({ where: { id: business.id } });
+    await rawDb.user.delete({ where: { id: user.id } });
+  }
 });

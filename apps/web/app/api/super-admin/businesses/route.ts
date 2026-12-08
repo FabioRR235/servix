@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleSessionError, requireSuperAdmin } from "@/lib/auth-session";
 import { rawDb } from "@/lib/db";
+import { resolveLogoUrl } from "@/lib/storage";
 
 export async function GET() {
   try {
@@ -13,7 +14,7 @@ export async function GET() {
           id: true,
           name: true,
           slug: true,
-          logoUrl: true,
+          logoKey: true,
           primaryColor: true,
           secondaryColor: true,
           accentColor: true,
@@ -55,7 +56,7 @@ export async function GET() {
       id: b.id,
       name: b.name,
       slug: b.slug,
-      logoUrl: b.logoUrl,
+      logoUrl: resolveLogoUrl(b.logoKey),
       primaryColor: b.primaryColor,
       secondaryColor: b.secondaryColor,
       accentColor: b.accentColor,

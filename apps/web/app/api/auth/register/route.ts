@@ -1,13 +1,15 @@
+import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { rawDb } from "@/lib/db";
+import { enqueueEmail } from "@/lib/mail";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { generateUniqueSlug, isReservedSlug } from "@/lib/slug";
 import { registerBusinessSchema } from "@/lib/validations/auth";
 
 export async function POST(req: Request) {
   const ip = getClientIp(req);
-  const rate = checkRateLimit(`register:${ip}`, 10, 60_000);
+  const rate = await checkRateLimit(`register:${ip}`, 10, 60_000);
 
   if (!rate.allowed) {
     return NextResponse.json(
@@ -52,7 +54,12 @@ export async function POST(req: Request) {
   const slug = await generateUniqueSlug(
     parsed.data.slug ?? parsed.data.businessName,
   );
-  const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+  const rawVerifyToken = randomBytes(32).toString("hex");
+  const emailVerifyTokenHash = createHash("sha256")
+    .update(rawVerifyToken)
+    .digest("hex");
+  const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60_000);
 
   const created = await rawDb.$transaction(async (tx) => {
     const user = await tx.user.create({
@@ -61,6 +68,7 @@ export async function POST(req: Request) {
         email,
         phone: parsed.data.phone ?? null,
         passwordHash,
+        emailVerifyTokenHash,
       },
     });
 
@@ -69,6 +77,9 @@ export async function POST(req: Request) {
         name: parsed.data.businessName,
         slug,
         mode: "SOLO",
+        plan: "TRIAL",
+        subscriptionStatus: "TRIAL",
+        trialEndsAt,
       },
     });
 
@@ -104,6 +115,44 @@ export async function POST(req: Request) {
 
     return { user, business, member };
   });
+
+  const appUrl = (process.env.APP_URL || process.env.AUTH_URL || "http://localhost:3000").replace(
+    /\/+$/,
+    "",
+  );
+  await enqueueEmail({
+    businessId: created.business.id,
+    to: created.user.email,
+    template: "verify_email",
+    payload: {
+      name: created.user.name,
+      verifyUrl: `${appUrl}/api/auth/verify-email?token=${rawVerifyToken}`,
+    },
+  }).catch((err) => console.warn("Falha ao enfileirar verify_email:", err));
+
+  await enqueueEmail({
+    businessId: created.business.id,
+    to: created.user.email,
+    template: "welcome_admin",
+    payload: {
+      name: created.user.name,
+      businessName: created.business.name,
+    },
+  }).catch((err) => console.warn("Falha ao enfileirar welcome_admin:", err));
+
+  const superAdminNotifyEmail = process.env.SEED_SUPERADMIN_EMAIL;
+  if (superAdminNotifyEmail) {
+    await enqueueEmail({
+      businessId: created.business.id,
+      to: superAdminNotifyEmail,
+      template: "new_business_superadmin",
+      payload: {
+        businessName: created.business.name,
+        slug: created.business.slug,
+        ownerEmail: created.user.email,
+      },
+    }).catch((err) => console.warn("Falha ao enfileirar new_business_superadmin:", err));
+  }
 
   return NextResponse.json(
     {

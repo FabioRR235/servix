@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleSessionError, requireSession } from "@/lib/auth-session";
 import { scopedDb } from "@/lib/db";
+import { loadBusinessEntitlements, requireActiveBusiness } from "@/lib/entitlements";
 import { calculateFinancialTotals } from "@/lib/financial-rules";
 import { toMoneyNumber } from "@/lib/money";
 import { can } from "@/lib/rbac";
@@ -11,6 +12,13 @@ export async function GET() {
     const session = await requireSession();
     if (!can(session.role, "read", "cashClosing")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
+    }
+    const entitlements = await loadBusinessEntitlements(session.business);
+    if (!entitlements.allowFinancial) {
+      return NextResponse.json(
+        { error: "Módulo de caixa e financeiro não disponível no plano Free." },
+        { status: 403 },
+      );
     }
 
     const db = scopedDb(session.businessId);
@@ -38,6 +46,14 @@ export async function POST(req: Request) {
     if (!can(session.role, "create", "cashClosing")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }
+    const entitlements = await loadBusinessEntitlements(session.business);
+    requireActiveBusiness(entitlements);
+    if (!entitlements.allowFinancial) {
+      return NextResponse.json(
+        { error: "Módulo de caixa e financeiro não disponível no plano Free." },
+        { status: 403 },
+      );
+    }
 
     const body = await req.json().catch(() => null);
     const parsed = createCashClosingSchema.safeParse(body);
@@ -48,7 +64,29 @@ export async function POST(req: Request) {
     const startsAt = new Date(parsed.data.startsAt);
     const endsAt = new Date(parsed.data.endsAt);
 
+    if (startsAt >= endsAt) {
+      return NextResponse.json(
+        { error: "A data final deve ser posterior à inicial." },
+        { status: 400 },
+      );
+    }
+
     const db = scopedDb(session.businessId);
+    const overlapping = await db.cashClosing.findFirst({
+      where: {
+        startsAt: { lt: endsAt },
+        endsAt: { gt: startsAt },
+      },
+      select: { id: true },
+    });
+
+    if (overlapping) {
+      return NextResponse.json(
+        { error: "Já existe um fechamento de caixa sobreposto a este período." },
+        { status: 409 },
+      );
+    }
+
     const appointments = await db.appointment.findMany({
       where: {
         paymentStatus: "PAID",

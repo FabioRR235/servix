@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     const memberIdParam = searchParams.get("memberId");
 
     const where: Record<string, unknown> = {};
-    if (session.role === "STAFF") {
+    if (session.role === "STAFF" && !session.canViewAllAppointments) {
       where.memberId = session.memberId;
     } else if (memberIdParam) {
       where.memberId = memberIdParam;
@@ -48,6 +48,16 @@ export async function GET(req: Request) {
     return NextResponse.json(
       appointments.map((appt) => ({
         ...appt,
+        client:
+          session.role === "STAFF" && appt.client
+            ? {
+                ...appt.client,
+                phone:
+                  appt.client.phone.length > 4
+                    ? `${"*".repeat(appt.client.phone.length - 4)}${appt.client.phone.slice(-4)}`
+                    : appt.client.phone,
+              }
+            : appt.client,
         services: appt.services.map((s) => ({
           ...s,
           price: toMoneyNumber(s.price),

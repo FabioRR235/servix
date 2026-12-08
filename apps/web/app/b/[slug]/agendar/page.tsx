@@ -42,6 +42,8 @@ type PublicMember = {
   name: string;
   role: string;
   serviceIds: string[];
+  openDays?: number[];
+  blockedDates?: string[];
 };
 
 const MESES = [
@@ -415,17 +417,32 @@ export default function PublicBookingPage() {
 
                   const past = dayZero < todayZero;
 
+                  const targetMembers = selectedMemberId
+                    ? members.filter((m) => m.id === selectedMemberId)
+                    : members;
+
+                  const dayOfWeek = item.date.getDay();
+                  const dateUnavailable =
+                    targetMembers.length > 0 &&
+                    !targetMembers.some((m) => {
+                      const openDays = m.openDays ?? [0, 1, 2, 3, 4, 5, 6];
+                      const blocked = m.blockedDates ?? [];
+                      return openDays.includes(dayOfWeek) && !blocked.includes(key);
+                    });
+
+                  const isDisabled = item.outOfMonth || past || dateUnavailable;
+
                   return (
                     <button
                       key={key}
                       type="button"
-                      disabled={item.outOfMonth || past}
-                      onClick={() => selectDate(item.date, item.outOfMonth)}
+                      disabled={isDisabled}
+                      onClick={() => selectDate(item.date, item.outOfMonth || dateUnavailable)}
                       className={`mx-auto flex size-8 items-center justify-center rounded-full transition ${
-                        active
+                        active && !isDisabled
                           ? "bg-primary text-primary-foreground"
-                          : item.outOfMonth || past
-                            ? "text-muted-foreground/40"
+                          : isDisabled
+                            ? "cursor-not-allowed text-muted-foreground/40"
                             : "cursor-pointer text-foreground hover:bg-primary/15"
                       }`}
                     >

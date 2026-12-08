@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { CalendarOff, Info, RotateCcw, Save } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,8 @@ function Toast({
 /* ─────────────────────────────────────────
    Page
 ───────────────────────────────────────── */
+const DAY_NUM_TO_KEY = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"] as const;
+
 export default function HorariosPage() {
   // ── State ──────────────────────────────────────────────────────────────────
   const [config, setConfig] = useState<WeekConfig>(DEFAULT_CONFIG);
@@ -61,10 +63,77 @@ export default function HorariosPage() {
   const [blockHolidays, setBlockHolidays] = useState(true);
   const [copySource, setCopySource] = useState<string | null>(null);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
+  const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
     type: "success" | "error";
   } | null>(null);
+
+  useEffect(() => {
+    async function loadSchedules() {
+      try {
+        const res = await fetch("/api/admin/schedules", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          schedules: Array<{
+            dayOfWeek: number;
+            isOpen: boolean;
+            startTime: string;
+            endTime: string;
+            slotIntervalMinutes: number;
+          }>;
+          breaks: Array<{
+            id: string;
+            dayOfWeek: number;
+            startTime: string;
+            endTime: string;
+          }>;
+          blockedDates: Array<{ id: string; date: string; reason?: string | null }>;
+        };
+
+        if (data.schedules.length > 0) {
+          setIntervalMins(data.schedules[0].slotIntervalMinutes || 30);
+          setConfig((prev) => {
+            const next: WeekConfig = { ...prev };
+            for (const s of data.schedules) {
+              const key = DAY_NUM_TO_KEY[s.dayOfWeek];
+              if (!key) continue;
+              const dayBreaks: Break[] = data.breaks
+                .filter((b) => b.dayOfWeek === s.dayOfWeek)
+                .map((b) => ({
+                  id: b.id,
+                  start: b.startTime,
+                  end: b.endTime,
+                  label: "Pausa",
+                }));
+              next[key] = {
+                active: s.isOpen,
+                blocked: false,
+                open: s.startTime,
+                close: s.endTime,
+                breaks: dayBreaks,
+              };
+            }
+            return next;
+          });
+        }
+
+        if (data.blockedDates) {
+          setBlockedDates(
+            data.blockedDates.map((bd) => ({
+              id: bd.id,
+              date: bd.date,
+              reason: bd.reason ?? "",
+            })),
+          );
+        }
+
+      } catch {
+        // Keep defaults on transient error
+      }
+    }
+    void loadSchedules();
+  }, []);
 
   // ── Toast helper ───────────────────────────────────────────────────────────
   const showToast = useCallback(
@@ -219,7 +288,7 @@ export default function HorariosPage() {
     showToast("Horário padrão (09:00–18:00) aplicado");
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     for (const day of DAYS) {
       const d = config[day.key];
       if (d.active && !d.blocked && !validateTime(d.open, d.close)) {
@@ -227,7 +296,63 @@ export default function HorariosPage() {
         return;
       }
     }
-    showToast("Horários salvos com sucesso!");
+
+    const KEY_TO_DAY_NUM: Record<string, number> = {
+      dom: 0,
+      seg: 1,
+      ter: 2,
+      qua: 3,
+      qui: 4,
+      sex: 5,
+      sab: 6,
+    };
+
+    const schedulesPayload = DAYS.map((day) => {
+      const d = config[day.key];
+      return {
+        dayOfWeek: KEY_TO_DAY_NUM[day.key],
+        isOpen: Boolean(d.active && !d.blocked),
+        startTime: d.open,
+        endTime: d.close,
+        slotIntervalMinutes: intervalMins,
+      };
+    });
+
+    const breaksPayload = DAYS.flatMap((day) =>
+      config[day.key].breaks.map((brk) => ({
+        dayOfWeek: KEY_TO_DAY_NUM[day.key],
+        startTime: brk.start,
+        endTime: brk.end,
+      })),
+    );
+
+    const blockedDatesPayload = blockedDates.map((bd) => ({
+      date: bd.date,
+      reason: bd.reason,
+    }));
+
+    try {
+      setSaving(true);
+      const res = await fetch("/api/admin/schedules", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          schedules: schedulesPayload,
+          breaks: breaksPayload,
+          blockedDates: blockedDatesPayload,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        showToast(err?.error ?? "Erro ao salvar horários.", "error");
+        return;
+      }
+      showToast("Horários salvos com sucesso!");
+    } catch {
+      showToast("Erro de conexão ao salvar horários.", "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   // ── Derived ────────────────────────────────────────────────────────────────
@@ -318,11 +443,12 @@ export default function HorariosPage() {
       {/* Save */}
       <Button
         onClick={handleSave}
+        disabled={saving}
         size="lg"
         className="w-full rounded-2xl h-12 text-base font-semibold shadow-md"
       >
         <Save size={16} />
-        Salvar Horários
+        {saving ? "Salvando..." : "Salvar Horários"}
       </Button>
 
       {/* Toast */}

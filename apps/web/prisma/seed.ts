@@ -2,7 +2,21 @@ import bcrypt from "bcryptjs";
 import { rawDb, scopedDb } from "../lib/db";
 
 async function main() {
-  const passwordHash = await bcrypt.hash("123456", 10);
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Seed não pode ser executado em produção (NODE_ENV=production).");
+  }
+
+  const superAdminEmail =
+    process.env.SEED_SUPERADMIN_EMAIL?.trim().toLowerCase() || "admin@servix.com";
+  const superAdminPassword = process.env.SEED_SUPERADMIN_PASSWORD;
+  if (!superAdminPassword || superAdminPassword.length < 8) {
+    throw new Error(
+      "SEED_SUPERADMIN_PASSWORD é obrigatório (mínimo 8 caracteres) para executar o seed."
+    );
+  }
+
+  const demoPasswordHash = await bcrypt.hash("123456", 10);
+  const superAdminPasswordHash = await bcrypt.hash(superAdminPassword, 12);
 
   // Negócio A: Servix Studio (SOLO)
   const userA = await rawDb.user.upsert({
@@ -12,7 +26,7 @@ async function main() {
       name: "Ana Silva",
       email: "ana@servix.com",
       phone: "11999990001",
-      passwordHash,
+      passwordHash: demoPasswordHash,
     },
   });
 
@@ -106,7 +120,7 @@ async function main() {
       name: "Carlos Souza",
       email: "carlos@alfa.com",
       phone: "11999990002",
-      passwordHash,
+      passwordHash: demoPasswordHash,
     },
   });
 
@@ -193,19 +207,19 @@ async function main() {
   });
 
   await rawDb.user.upsert({
-    where: { email: "admin@servix.com" },
-    update: { isSuperAdmin: true },
+    where: { email: superAdminEmail },
+    update: { isSuperAdmin: true, passwordHash: superAdminPasswordHash },
     create: {
       name: "Super Admin Servix",
-      email: "admin@servix.com",
+      email: superAdminEmail,
       phone: "11999990000",
-      passwordHash,
+      passwordHash: superAdminPasswordHash,
       isSuperAdmin: true,
     },
   });
 
   console.log("Seed concluído:", {
-    superAdmin: "admin@servix.com",
+    superAdmin: superAdminEmail,
     businessA: businessA.slug,
     memberA: memberA.id,
     serviceA: serviceA.id,

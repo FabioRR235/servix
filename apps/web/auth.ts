@@ -3,7 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { rawDb } from "@/lib/db";
 import { loginSchema } from "@/lib/validations/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export type SessionRole = "ADMIN" | "STAFF";
 
@@ -45,15 +45,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "E-mail", type: "email" },
         password: { label: "Senha", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) {
           return null;
         }
 
         const email = parsed.data.email.toLowerCase();
-        const rate = checkRateLimit(`login:${email}`, 15, 60_000);
-        if (!rate.allowed) {
+        const ip = req ? getClientIp(req) : "unknown";
+        const [emailRate, ipRate] = await Promise.all([
+          checkRateLimit(`login:email:${email}`, 15, 60_000),
+          checkRateLimit(`login:ip:${ip}`, 30, 60_000),
+        ]);
+        if (!emailRate.allowed || !ipRate.allowed) {
           return null;
         }
 
@@ -61,13 +65,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { email },
           include: {
             memberships: {
-              where: { isActive: true },
+              where: {
+                isActive: true,
+                business: { isActive: true },
+              },
               include: {
                 business: {
                   select: {
                     id: true,
                     slug: true,
                     name: true,
+                    isActive: true,
                   },
                 },
               },
@@ -106,7 +114,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.userId = user.id;
         token.memberId = user.memberId;
@@ -115,6 +123,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.businessName = user.businessName;
         token.role = user.role;
         token.isSuperAdmin = user.isSuperAdmin;
+      }
+      if (trigger === "update" && session?.businessId && token.userId) {
+        const membership = await rawDb.businessMember.findFirst({
+          where: {
+            userId: String(token.userId),
+            businessId: String(session.businessId),
+            isActive: true,
+            business: { isActive: true },
+          },
+          select: {
+            id: true,
+            role: true,
+            business: { select: { id: true, slug: true, name: true } },
+          },
+        });
+        if (membership) {
+          token.memberId = membership.id;
+          token.businessId = membership.business.id;
+          token.businessSlug = membership.business.slug;
+          token.businessName = membership.business.name;
+          token.role = membership.role;
+        }
       }
       return token;
     },

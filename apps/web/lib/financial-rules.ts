@@ -37,6 +37,7 @@ export function calculateFinancialTotals(appointments: FinancialAppointmentLike[
   let pixAmount = 0;
   let cashAmount = 0;
   let cardAmount = 0;
+  let otherAmount = 0;
 
   for (const appt of appointments) {
     if (appt.status === "CANCELED" || appt.status === "NO_SHOW") {
@@ -55,6 +56,8 @@ export function calculateFinancialTotals(appointments: FinancialAppointmentLike[
         appt.paymentMethod === "DEBIT_CARD"
       ) {
         cardAmount += total;
+      } else {
+        otherAmount += total;
       }
     } else if (appt.paymentStatus === "PENDING") {
       pending += total;
@@ -68,5 +71,6 @@ export function calculateFinancialTotals(appointments: FinancialAppointmentLike[
     pixAmount: Math.round(pixAmount * 100) / 100,
     cashAmount: Math.round(cashAmount * 100) / 100,
     cardAmount: Math.round(cardAmount * 100) / 100,
+    otherAmount: Math.round(otherAmount * 100) / 100,
   };
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleSessionError, requireSession } from "@/lib/auth-session";
 import { scopedDb } from "@/lib/db";
+import { loadBusinessEntitlements } from "@/lib/entitlements";
 import { calculateFinancialTotals } from "@/lib/financial-rules";
 import { can } from "@/lib/rbac";
 
@@ -9,6 +10,13 @@ export async function GET(req: Request) {
     const session = await requireSession();
     if (!can(session.role, "read", "financialSummary")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
+    }
+    const entitlements = await loadBusinessEntitlements(session.business);
+    if (!entitlements.allowFinancial) {
+      return NextResponse.json(
+        { error: "Módulo financeiro não disponível no plano Free." },
+        { status: 403 },
+      );
     }
 
     const { searchParams } = new URL(req.url);
