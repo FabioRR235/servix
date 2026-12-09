@@ -13,7 +13,7 @@
     "db:stop": "docker compose stop",
     "db:down": "docker compose down",
     "db:status": "docker compose ps",
-    "prepare": "husky",
+    "prepare": "husky || true",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "devDependencies": {
