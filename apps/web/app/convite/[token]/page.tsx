@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/shared/phone-input";
 
 export default function AcceptInvitePage() {
   const params = useParams<{ token: string }>();
@@ -67,7 +68,7 @@ export default function AcceptInvitePage() {
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium">Telefone (opcional)</label>
-          <Input
+          <PhoneInput
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="(11) 99999-9999"

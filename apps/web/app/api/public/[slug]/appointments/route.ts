@@ -213,7 +213,7 @@ export async function POST(req: Request, { params }: Params) {
             throw new Error("SLOT_CONFLICT");
           }
 
-          const normalizedPhone = clientPhone.replace(/\D/g, "") || clientPhone;
+          const normalizedPhone = clientPhone;
           let client = await txDb.client.findUnique({
             where: {
               businessId_phone: {

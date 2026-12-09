@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalPhoneSchema } from "@/lib/validations/phone";
 
 export const loginSchema = z.object({
   email: z.string().trim().email("E-mail inválido"),
@@ -8,12 +9,7 @@ export const loginSchema = z.object({
 export const registerBusinessSchema = z.object({
   name: z.string().trim().min(2, "Nome muito curto").max(80, "Nome muito longo"),
   email: z.string().trim().email("E-mail inválido"),
-  phone: z
-    .string()
-    .trim()
-    .min(10, "Telefone inválido")
-    .max(20, "Telefone inválido")
-    .optional(),
+  phone: optionalPhoneSchema,
   password: z
     .string()
     .min(8, "A senha deve ter pelo menos 8 caracteres")
