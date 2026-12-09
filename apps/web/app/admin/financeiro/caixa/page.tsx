@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { FinancialSummaryCards } from "@/components/financial/financial-summary-cards";
 import { AppointmentCashClosingCard } from "@/components/financial/appointmentCashClosing";
 
 import { useAppointmentSummaries } from "@/hooks/useAppointments";
+import { mapUiStatusToApi } from "@/services/appointments.service";
 
 import {
-  CashClosingStatus,
   type AppointmentStatus,
   type AppointmentSummary,
-  type CashClosing,
   type PaymentMethod,
   type PaymentStatus,
 } from "@/types";
@@ -21,15 +21,10 @@ import CashClosingModal from "@/components/financial/cashClosingModal";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { calculateFinancialSummary } from "@/lib/calculateFinancialSummary";
-import { saveCashClosing } from "@/utils/cashClosingStorage";
 
 function isToday(date: string) {
-  const today = new Date();
-
-  const currentDate = today.toISOString().split("T")[0];
-
-  const appointmentDate = new Date(date).toISOString().split("T")[0];
-
+  const currentDate = new Date().toLocaleDateString("en-CA");
+  const appointmentDate = new Date(date).toLocaleDateString("en-CA");
   return currentDate === appointmentDate;
 }
 
@@ -51,6 +46,7 @@ export default function CaixaPage() {
     string | null
   >(null);
 
+  const queryClient = useQueryClient();
   const { data = [], isLoading } = useAppointmentSummaries();
 
   const appointments = useMemo<AppointmentSummary[]>(() => {
@@ -58,15 +54,15 @@ export default function CaixaPage() {
       .filter((appointment) => isToday(appointment.startsAt))
       .map((appointment) => ({
         ...appointment,
-
         status:
           appointmentOverrides[appointment.id]?.status ?? appointment.status,
-
         paymentStatus:
-          appointmentOverrides[appointment.id]?.paymentStatus ?? "PENDING",
-
+          appointmentOverrides[appointment.id]?.paymentStatus ??
+          appointment.paymentStatus,
         paymentMethod:
-          appointmentOverrides[appointment.id]?.paymentMethod ?? null,
+          appointmentOverrides[appointment.id]?.paymentMethod ??
+          appointment.paymentMethod ??
+          null,
       }));
   }, [data, appointmentOverrides]);
 
@@ -75,85 +71,123 @@ export default function CaixaPage() {
     [appointments],
   );
 
+  async function persistAppointmentUpdate(
+    id: string,
+    payload: {
+      status?: string;
+      paymentStatus?: PaymentStatus;
+      paymentMethod?: PaymentMethod | null;
+    },
+  ) {
+    try {
+      const res = await fetch(`/api/admin/appointments/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(err?.error ?? "Erro ao atualizar agendamento.");
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: ["appointment-summaries"] });
+      await queryClient.invalidateQueries({ queryKey: ["appointments"] });
+    } catch {
+      toast.error("Erro de conexão ao salvar alteração.");
+    }
+  }
+
   function handlePaymentStatusChange(id: string, status: PaymentStatus) {
     const appointment = appointments.find((item) => item.id === id);
 
     if (!appointment) return;
 
-    /*
-    PAGO -> PENDENTE
-    EXIGE CONFIRMAÇÃO
-  */
     if (appointment.paymentStatus === "PAID" && status === "PENDING") {
       setSelectedAppointmentId(id);
-
       setModalAberto(true);
+      return;
+    }
 
+    const method =
+      status === "PENDING" ? null : (appointment.paymentMethod ?? null);
+
+    if (status === "PAID" && !method) {
+      toast.error("Selecione o método de pagamento antes de marcar como pago.");
       return;
     }
 
     setAppointmentOverrides((current) => ({
       ...current,
-
       [id]: {
-        ...current[id],
-
+        status: current[id]?.status ?? appointment.status,
         paymentStatus: status,
-
-        paymentMethod:
-          status === "PENDING" ? null : (current[id]?.paymentMethod ?? null),
+        paymentMethod: method,
       },
     }));
+
+    void persistAppointmentUpdate(id, {
+      paymentStatus: status,
+      paymentMethod: method,
+    });
   }
 
   function handleAttendanceStatusChange(id: string, status: AppointmentStatus) {
+    const appointment = appointments.find((item) => item.id === id);
+    const nextPaymentStatus =
+      status !== "COMPLETED"
+        ? "PENDING"
+        : (appointment?.paymentStatus ?? "PENDING");
+    const nextPaymentMethod =
+      status !== "COMPLETED" ? null : (appointment?.paymentMethod ?? null);
+
     setAppointmentOverrides((current) => ({
       ...current,
-
       [id]: {
-        ...current[id],
-
         status,
-
-        paymentStatus:
-          status !== "COMPLETED"
-            ? "PENDING"
-            : (current[id]?.paymentStatus ?? "PENDING"),
-
-        paymentMethod:
-          status !== "COMPLETED" ? null : (current[id]?.paymentMethod ?? null),
+        paymentStatus: nextPaymentStatus,
+        paymentMethod: nextPaymentMethod,
       },
     }));
+
+    void persistAppointmentUpdate(id, {
+      status: mapUiStatusToApi(status),
+    });
   }
 
   function handlePaymentMethodChange(id: string, paymentMethod: PaymentMethod) {
+    const appointment = appointments.find((item) => item.id === id);
     setAppointmentOverrides((current) => ({
       ...current,
-
       [id]: {
-        ...current[id],
+        status: current[id]?.status ?? appointment?.status ?? "COMPLETED",
+        paymentStatus:
+          current[id]?.paymentStatus ?? appointment?.paymentStatus ?? "PENDING",
         paymentMethod,
       },
     }));
+
+    void persistAppointmentUpdate(id, { paymentMethod });
   }
 
   function confirmPendingChange() {
     if (!selectedAppointmentId) return;
 
+    const appointment = appointments.find((item) => item.id === selectedAppointmentId);
     setAppointmentOverrides((current) => ({
       ...current,
-
       [selectedAppointmentId]: {
-        ...current[selectedAppointmentId],
-
+        status: current[selectedAppointmentId]?.status ?? appointment?.status ?? "COMPLETED",
         paymentStatus: "PENDING",
-
         paymentMethod: null,
       },
     }));
 
-    setModalAberto(false);
+    void persistAppointmentUpdate(selectedAppointmentId, {
+      paymentStatus: "PENDING",
+      paymentMethod: null,
+    });
 
+    setModalAberto(false);
     setSelectedAppointmentId(null);
   }
 
@@ -264,41 +298,31 @@ export default function CaixaPage() {
   //   router.push("/admin/financeiro/faturamento");
   // }
 
-  function handleConfirmCashClosing() {
-    const cashClosing: CashClosing = {
-      id: crypto.randomUUID(),
+  async function handleConfirmCashClosing() {
+    const now = new Date();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
 
-      date: new Date().toISOString(),
-
-      closedAt: new Date().toISOString(),
-
-      status: CashClosingStatus.CLOSED,
-
-      summary: {
-        expectedAmount: financialSummary.totalExpected,
-        receivedAmount: financialSummary.totalReceived,
-        pendingAmount: financialSummary.totalPending,
-        appointmentCount: financialSummary.totalAppointments,
-      },
-
-      appointmentIds: appointments.map((appointment) => appointment.id),
-
-      transactions: appointments.map((appointment) => ({
-        appointmentId: appointment.id,
-        clientName: appointment.clientName,
-        serviceNames: appointment.serviceNames,
-        amount: appointment.totalAmount,
-        paymentStatus: appointment.paymentStatus,
-        paymentMethod: appointment.paymentMethod ?? null,
-        appointmentStatus: appointment.status,
-        occurredAt: appointment.startsAt,
-        status: appointment.status,
-      })),
-    };
-
-    saveCashClosing(cashClosing);
-
-    router.push("/admin/financeiro/faturamento");
+    try {
+      const res = await fetch("/api/admin/cash-closings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startsAt: startOfToday.toISOString(),
+          endsAt: now.toISOString(),
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(err?.error ?? "Erro ao fechar o caixa.");
+        return;
+      }
+      toast.success("Caixa fechado com sucesso!");
+      setCashClosingModalOpen(false);
+      router.push("/admin/financeiro/faturamento");
+    } catch {
+      toast.error("Erro de conexão ao fechar o caixa.");
+    }
   }
 
   return (
@@ -475,13 +499,13 @@ export default function CaixaPage() {
                 onClick={confirmPendingChange}
                 className="
                   rounded-xl
-                  bg-[#9f1239]
+                  bg-primary
                   px-4
                   py-2
                   text-sm
                   font-medium
-                  text-white
-                  hover:bg-[#881337]
+                  text-primary-foreground
+                  hover:bg-primary/90
                 "
               >
                 Confirmar alteração

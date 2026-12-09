@@ -13,7 +13,7 @@ export function appointmentsToFinancialTransactions(
   return appointments.map((appointment) => {
     const client = clients.find((item) => item.id === appointment.clientId);
     const amount = appointment.services.reduce(
-      (total, service) => total + service.valor,
+      (total, service) => total + service.price,
       0,
     );
 
@@ -22,7 +22,7 @@ export function appointmentsToFinancialTransactions(
       appointmentId: appointment.id,
       clientId: appointment.clientId,
       clientName: client?.name ?? "Cliente",
-      serviceNames: appointment.services.map((service) => service.nome),
+      serviceNames: appointment.services.map((service) => service.name),
       type: "APPOINTMENT_REVENUE",
       appointmentStatus: appointment.status,
       paymentStatus: appointment.paymentStatus,

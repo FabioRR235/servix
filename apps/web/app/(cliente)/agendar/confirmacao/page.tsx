@@ -30,7 +30,7 @@ export default function ConfirmacaoPage() {
           <Link href="/perfil">Ver meus agendamentos</Link>
         </Button>
         <Button asChild variant="outline" className="w-full">
-          <Link href="/inicio">Voltar ao início</Link>
+          <Link href="/">Voltar ao início</Link>
         </Button>
       </div>
     </div>

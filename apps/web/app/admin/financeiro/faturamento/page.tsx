@@ -2,9 +2,10 @@
 
 import { EmptyState } from "@/components/shared/emptys-state";
 import { FinancialSummaryCards } from "@/components/financial/financial-summary-cards";
-import { cashClosingsMock } from "@/mocks/financeiro/cashClosings";
 import { Calendar, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useFinancialTransactions } from "@/hooks/useFinancialTransactions";
 import type { PaymentMethod, PaymentStatus } from "@/types";
 import { FinancialTransactionCard } from "@/components/financial/FinancialTransactionCard";
@@ -15,7 +16,7 @@ type QuickFilter = "today" | "last7Days" | "month" | "custom" | "all";
 type PaymentFilter = "ALL" | PaymentStatus;
 
 function formatDateInput(date: Date) {
-  return date.toISOString().split("T")[0];
+  return date.toLocaleDateString("en-CA");
 }
 
 const today = formatDateInput(new Date());
@@ -29,9 +30,10 @@ export default function FaturamentoPage() {
 
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("today");
 
-  const { data = [], isLoading } = useFinancialTransactions({
-    startDate,
-    endDate,
+  const queryClient = useQueryClient();
+  const { data: transactions = [], isLoading } = useFinancialTransactions({
+    startDate: startDate || undefined,
+    endDate: endDate || undefined,
     paymentStatus: paymentFilter === "ALL" ? undefined : paymentFilter,
   });
 
@@ -71,7 +73,7 @@ export default function FaturamentoPage() {
     return cn(
       "px-5 py-2 rounded-lg text-md cursor-pointer transition-all",
       active
-        ? "bg-[#9f1239] text-white shadow-sm"
+        ? "bg-primary text-primary-foreground shadow-sm"
         : "text-muted-foreground hover:text-foreground",
     );
   }
@@ -80,21 +82,16 @@ export default function FaturamentoPage() {
     return cn(
       "flex items-center gap-2 rounded-full border px-4 py-2 cursor-pointer text-sm transition-all",
       active
-        ? "border-[#9f1239] bg-primary text-white"
+        ? "border-primary bg-primary text-primary-foreground"
         : "bg-white hover:bg-muted/40",
     );
   }
 
-  const [cashClosings, setCashClosings] = useState(cashClosingsMock);
-
-  const closedTransactions = useMemo(
-    () => cashClosings.flatMap((closing) => closing.transactions ?? []),
-    [cashClosings],
-  );
-
   const filteredTransactions = useMemo(() => {
-    return closedTransactions.filter((transaction) => {
-      const transactionDay = transaction.occurredAt.slice(0, 10);
+    return transactions.filter((transaction) => {
+      const transactionDay = new Date(transaction.occurredAt).toLocaleDateString(
+        "en-CA",
+      );
 
       const matchesDate =
         (!startDate || transactionDay >= startDate) &&
@@ -105,7 +102,7 @@ export default function FaturamentoPage() {
 
       return matchesDate && matchesPayment;
     });
-  }, [closedTransactions, startDate, endDate, paymentFilter]);
+  }, [transactions, startDate, endDate, paymentFilter]);
 
   function formatGroupDate(date: string) {
     const [year, month, day] = date.split("-");
@@ -151,23 +148,27 @@ export default function FaturamentoPage() {
     );
   }, [filteredTransactions]);
 
-  function handleMarkAsPaid(appointmentId: string, method: PaymentMethod) {
-    setCashClosings((prev) =>
-      prev.map((closing) => ({
-        ...closing,
-
-        transactions:
-          closing.transactions?.map((transaction) =>
-            transaction.appointmentId === appointmentId
-              ? {
-                  ...transaction,
-                  paymentStatus: "PAID",
-                  paymentMethod: method,
-                }
-              : transaction,
-          ) ?? [],
-      })),
-    );
+  async function handleMarkAsPaid(appointmentId: string, method: PaymentMethod) {
+    try {
+      const res = await fetch(`/api/admin/appointments/${appointmentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paymentStatus: "PAID",
+          paymentMethod: method,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(err?.error ?? "Erro ao registrar pagamento.");
+        return;
+      }
+      toast.success("Pagamento registrado!");
+      await queryClient.invalidateQueries({ queryKey: ["financial-transactions"] });
+      await queryClient.invalidateQueries({ queryKey: ["appointments"] });
+    } catch {
+      toast.error("Erro de conexão ao registrar pagamento.");
+    }
   }
 
   return (
@@ -332,7 +333,7 @@ export default function FaturamentoPage() {
                   <div className="space-y-3">
                     {transactions.map((transaction) => (
                       <FinancialTransactionCard
-                        key={transaction.appointmentId}
+                        key={transaction.id}
                         id={transaction.appointmentId}
                         clientName={transaction.clientName}
                         serviceNames={transaction.serviceNames}
@@ -340,7 +341,7 @@ export default function FaturamentoPage() {
                         occurredAt={transaction.occurredAt}
                         paymentStatus={transaction.paymentStatus}
                         paymentMethod={transaction.paymentMethod}
-                        appointmentStatus={transaction.status}
+                        appointmentStatus={transaction.appointmentStatus}
                         onMarkAsPaid={handleMarkAsPaid}
                       />
                     ))}

@@ -10,12 +10,25 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { Button } from "../ui/button";
-import { BadgeCheck, Calendar, CalendarDays, ListCheck } from "lucide-react";
+import { BadgeCheck, Building2, Calendar, CalendarDays, ListCheck, LogIn } from "lucide-react";
 import { servicosMock } from "@/mocks/servicos/servicos";
 
-export function WelcomePage() {
+type WelcomePageProps = {
+  businessName?: string;
+  businessSlug?: string;
+  logoUrl?: string | null;
+  ctaHref?: string;
+};
+
+export function WelcomePage({
+  businessName,
+  businessSlug,
+  logoUrl,
+  ctaHref,
+}: WelcomePageProps) {
   const router = useRouter();
   const services = Object.values(servicosMock);
+  const isBusinessView = Boolean(businessName && businessSlug);
   function formatDuration(minutes: number) {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
@@ -28,36 +41,76 @@ export function WelcomePage() {
   return (
     <div className="flex flex-col justify-between min-h-screen">
       <section className="px-6 py-12 text-center bg-background">
-        <div className="mb-6 flex justify-center">
-          <Image
-            src="/logo-servix.png"
-            alt="Servix"
-            width={140}
-            height={50}
-            className="h-auto w-auto"
-            priority
-          />
+        <div className="mb-4 flex flex-col items-center gap-3">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoUrl}
+              alt={businessName ?? "Servix"}
+              className="h-16 w-16 rounded-2xl border border-border object-cover"
+            />
+          ) : (
+            <Image
+              src="/logo-servix.png"
+              alt={businessName ?? "Servix"}
+              width={140}
+              height={50}
+              className="h-auto w-auto"
+              priority
+            />
+          )}
+          {businessName && (
+            <span className="inline-flex items-center rounded-full bg-accent px-4 py-1 text-sm font-semibold text-accent-foreground">
+              {businessName}
+            </span>
+          )}
         </div>
 
         <h1 className="text-primary text-3xl md:text-5xl font-bold mb-4">
-          Agende seu horário sem complicação
+          {isBusinessView
+            ? "Agende seu horário sem complicação"
+            : "Sua agenda online, com a identidade do seu negócio"}
         </h1>
 
-        <p className="text-gray-600 max-w-md mx-auto mb-6">
-          Chega de esperar resposta no WhatsApp. Escolha seu serviço, veja
-          horários disponíveis e agende em segundos.
+        <p className="text-muted-foreground max-w-md mx-auto mb-6">
+          {isBusinessView
+            ? "Chega de esperar resposta no WhatsApp. Escolha seu serviço, veja horários disponíveis e agende em segundos."
+            : "Gerencie agendamentos, clientes, equipe e financeiro em um só lugar, com página exclusiva para seus clientes agendarem."}
         </p>
 
-        <Button
-          onClick={() => router.push("/login")}
-          className="bg-primary text-white p-6  rounded-xl text-lg font-medium hover:opacity-90 transition"
-        >
-          <Calendar />
-          Agendar agora
-        </Button>
+        {isBusinessView ? (
+          <Button
+            onClick={() =>
+              router.push(ctaHref || `/b/${businessSlug}/login`)
+            }
+            className="bg-primary text-primary-foreground p-6 rounded-xl text-lg font-medium hover:opacity-90 transition cursor-pointer"
+          >
+            <Calendar />
+            Agendar agora
+          </Button>
+        ) : (
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button
+              onClick={() => router.push("/cadastro-negocio")}
+              className="bg-primary text-primary-foreground p-6 rounded-xl text-lg font-medium hover:opacity-90 transition cursor-pointer"
+            >
+              <Building2 />
+              Cadastrar meu negócio
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => router.push("/adminLogin")}
+              className="p-6 rounded-xl text-lg font-medium cursor-pointer"
+            >
+              <LogIn />
+              Entrar no painel
+            </Button>
+          </div>
+        )}
       </section>
 
-      <section className="px-6 py-10 bg-background-foreground">
+      <section className="px-6 py-10 bg-muted">
         <h2 className="text-2xl font-semibold mb-6 text-center">
           Serviços disponíveis
         </h2>
@@ -85,12 +138,12 @@ export function WelcomePage() {
 
         <Carousel className="relative" opts={{ loop: true }}>
           <CarouselContent>
-            {Object.values(servicosMock).map((service) => (
+            {services.map((service) => (
               <CarouselItem
                 key={service.id}
                 className="md:basis-1/2 lg:basis-1/3"
               >
-                <div className="border rounded-xl p-4 shadow-sm text-center h-full">
+                <div className="border border-border bg-card text-card-foreground rounded-xl p-4 shadow-sm text-center h-full">
                   <h3 className="font-semibold text-lg">{service.name}</h3>
 
                   <p className="text-muted-foreground">

@@ -1,20 +1,27 @@
-import { adaptClients } from "@/adapters/client.adapter";
-import { adaptAppointments } from "@/adapters/appointment.adapter";
-import { AgendamentosMock } from "@/mocks/agendamentos/agendamentos";
-import { clientesMock } from "@/mocks/clientes/clientes";
 import type { Client } from "@/types";
 
-export async function getClients(): Promise<Client[]> {
-  const appointments = adaptAppointments(AgendamentosMock);
-  const pendingClientIds = new Set(
-    appointments
-      .filter((appointment) => appointment.paymentStatus === "PENDING")
-      .map((appointment) => appointment.clientId),
-  );
+type ApiClient = {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string | null;
+  notes?: string | null;
+  totalAppointments?: number;
+  hasPendingPayment?: boolean;
+};
 
-  return adaptClients(clientesMock).map((client) => ({
-    ...client,
-    hasPendingPayment: pendingClientIds.has(client.id),
+export async function getClients(): Promise<Client[]> {
+  const res = await fetch("/api/admin/clients", { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Erro ao carregar clientes");
+  }
+  const items = (await res.json()) as ApiClient[];
+  return items.map((c) => ({
+    id: c.id,
+    name: c.name,
+    phone: c.phone,
+    email: c.email ?? undefined,
+    hasPendingPayment: Boolean(c.hasPendingPayment),
   }));
 }
 

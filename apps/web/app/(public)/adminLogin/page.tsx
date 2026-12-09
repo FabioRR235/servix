@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
+import { toast } from "sonner";
 
 import {
   Eye,
@@ -22,7 +24,43 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!email || !senha) {
+      toast.error("Informe e-mail e senha.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const result = await signIn("credentials", {
+        email,
+        password: senha,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        toast.error("E-mail ou senha inválidos.");
+        return;
+      }
+
+      toast.success("Login realizado com sucesso!");
+      const sessionRes = await fetch("/api/auth/session");
+      const sessionData = sessionRes.ok ? await sessionRes.json() : null;
+      if (sessionData?.user?.isSuperAdmin && !sessionData?.user?.businessId) {
+        router.push("/super-admin");
+      } else {
+        router.push("/admin/agenda");
+      }
+      router.refresh();
+    } catch {
+      toast.error("Erro ao entrar. Tente novamente.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="flex min-h-screen">
@@ -79,7 +117,7 @@ export default function AdminLoginPage() {
             </p>
           </div>
 
-          <form className="space-y-5">
+          <form className="space-y-5" onSubmit={handleSubmit}>
             <div className="space-y-1.5">
               <p className="text-sm text-muted-foreground">
                 E-mail
@@ -171,7 +209,14 @@ export default function AdminLoginPage() {
               </p>
             </div>
 
-            <div className="text-center">
+            <div className="flex items-center justify-between text-center">
+              <button
+                type="button"
+                onClick={() => router.push("/cadastro-negocio")}
+                className="text-sm text-primary hover:underline"
+              >
+                Cadastrar meu negócio
+              </button>
               <button
                 type="button"
                 onClick={() => router.push("/login")}

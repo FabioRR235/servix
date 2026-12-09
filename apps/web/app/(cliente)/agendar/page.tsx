@@ -208,11 +208,11 @@ export default function AgendamentoPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fbf6ee] px-4 py-5 text-[#15152f]">
+    <main className="min-h-screen bg-background px-4 py-5 text-foreground">
       <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[420px_1fr]">
-        <div className="mx-auto flex min-h-[calc(100vh-40px)] w-full max-w-sm flex-col rounded-[2rem] bg-[#fff9f3] px-4 py-6 pb-28 shadow-sm lg:max-w-none">
+        <div className="mx-auto flex min-h-[calc(100vh-40px)] w-full max-w-sm flex-col rounded-[2rem] bg-card px-4 py-6 pb-28 shadow-sm lg:max-w-none">
           <header className="mb-4 flex items-center gap-4">
-            <button type="button" className="text-[#15152f]">
+            <button type="button" className="text-foreground">
               <ArrowLeft size={20} />
             </button>
 
@@ -222,8 +222,8 @@ export default function AgendamentoPage() {
           <section>
             <h2 className="mb-2 text-sm font-bold">Selecione a data</h2>
 
-            <div className="rounded-2xl bg-[#efdce5] p-4">
-              <div className="mb-4 flex items-center justify-between rounded-xl bg-[#9b0b43] px-4 py-3 text-white">
+            <div className="rounded-2xl bg-accent/40 p-4">
+              <div className="mb-4 flex items-center justify-between rounded-xl bg-primary px-4 py-3 text-primary-foreground">
                 <button type="button" onClick={voltarMes}>
                   <ChevronLeft size={24} />
                 </button>
@@ -237,7 +237,7 @@ export default function AgendamentoPage() {
                 </button>
               </div>
 
-              <div className="mb-3 grid grid-cols-7 text-center text-xs text-[#4f4050]">
+              <div className="mb-3 grid grid-cols-7 text-center text-xs text-muted-foreground">
                 <span>Dom</span>
                 <span>Seg</span>
                 <span>Ter</span>
@@ -268,10 +268,10 @@ export default function AgendamentoPage() {
                       onClick={() => selecionarData(item.data, item.foraDoMes)}
                       className={`mx-auto flex size-8 items-center justify-center rounded-full transition ${
                         ativo
-                          ? "bg-[#9b0b43] text-white"
+                          ? "bg-primary text-primary-foreground"
                           : item.foraDoMes || passado
-                            ? "text-[#cabdca]"
-                            : "text-[#25223d]"
+                            ? "text-muted-foreground/40"
+                            : "text-foreground"
                       }`}
                     >
                       {String(item.data.getDate()).padStart(2, "0")}
@@ -290,7 +290,7 @@ export default function AgendamentoPage() {
                     key={servico.id}
                     type="button"
                     onClick={() => removerServico(servico.id)}
-                    className="flex w-full items-center justify-between rounded-md border bg-[#ead9df] px-3 py-3 text-xs font-semibold"
+                    className="flex w-full items-center justify-between rounded-md border border-border bg-muted px-3 py-3 text-xs font-semibold"
                   >
                     <span>{servico.name}</span>
 
@@ -298,7 +298,7 @@ export default function AgendamentoPage() {
                       <span className="flex items-center gap-1">
                         <Clock
                           size={14}
-                          className="rounded-full bg-[#9b0b43] p-0.5 text-white"
+                          className="rounded-full bg-primary p-0.5 text-primary-foreground"
                         />
                         {formatarDuracao(servico.durationMinutes)}
                       </span>
@@ -315,7 +315,7 @@ export default function AgendamentoPage() {
                 ))}
 
                 {servicosEscolhidos.length > 1 && (
-                  <div className="rounded-md border bg-[#ead9df] px-3 py-2">
+                  <div className="rounded-md border border-border bg-muted px-3 py-2">
                     {servicosEscolhidos.slice(1).map((servico) => (
                       <button
                         key={servico.id}
@@ -329,7 +329,7 @@ export default function AgendamentoPage() {
                           <span className="flex items-center gap-1">
                             <Clock
                               size={14}
-                              className="rounded-full bg-[#9b0b43] p-0.5 text-white"
+                              className="rounded-full bg-primary p-0.5 text-primary-foreground"
                             />
                             {formatarDuracao(servico.durationMinutes)}
                           </span>
@@ -351,9 +351,9 @@ export default function AgendamentoPage() {
 
             {(mostrarServicos || servicosEscolhidos.length === 0) &&
               servicosDisponiveis.length > 0 && (
-                <div className="rounded-md border bg-[#ead9df] px-3 py-3">
+                <div className="rounded-md border border-border bg-muted px-3 py-3">
                   <div className="space-y-2">
-                    <h3 className="px-1 pb-1 text-xs font-bold text-[#15152f]">
+                    <h3 className="px-1 pb-1 text-xs font-bold text-foreground">
                       Selecione o serviço
                     </h3>
 
@@ -362,7 +362,7 @@ export default function AgendamentoPage() {
                         key={servico.id}
                         type="button"
                         onClick={() => selecionarServico(servico.id)}
-                        className="flex w-full items-center justify-between rounded-lg bg-[#fff9f3] px-2 py-3 text-left text-xs font-semibold text-[#15152f] transition hover:bg-white"
+                        className="flex w-full items-center justify-between rounded-lg bg-card px-2 py-3 text-left text-xs font-semibold text-foreground transition hover:bg-background"
                       >
                         <span>{servico.name}</span>
 
@@ -370,7 +370,7 @@ export default function AgendamentoPage() {
                           <span className="flex items-center gap-1">
                             <Clock
                               size={14}
-                              className="rounded-full bg-[#9b0b43] p-0.5 text-white"
+                              className="rounded-full bg-primary p-0.5 text-primary-foreground"
                             />
                             {formatarDuracao(servico.durationMinutes)}
                           </span>
@@ -394,7 +394,7 @@ export default function AgendamentoPage() {
                 <button
                   type="button"
                   onClick={() => setMostrarServicos((atual) => !atual)}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#9b0b43] py-3 text-xs font-bold text-[#9b0b43]"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary py-3 text-xs font-bold text-primary"
                 >
                   {mostrarServicos ? "Fechar" : "Adicionar Serviço"}
                   <Plus size={16} />
@@ -419,7 +419,7 @@ export default function AgendamentoPage() {
 
             {data && !carregandoHorarios && (
               <>
-                <p className="mb-5 text-center text-3xl font-bold text-[#9b0b43]">
+                <p className="mb-5 text-center text-3xl font-bold text-primary">
                   {horario || "Selecione"}
                 </p>
 
@@ -431,8 +431,8 @@ export default function AgendamentoPage() {
                       onClick={() => selecionarHorario(item)}
                       className={`rounded-xl border px-3 py-4 text-lg font-bold transition ${
                         horario === item
-                          ? "border-[#9b0b43] bg-[#9b0b43] text-white"
-                          : "border-[#ead9df] bg-[#fff9f3] text-[#15152f] hover:border-[#9b0b43]"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground hover:border-primary"
                       }`}
                     >
                       {item}
@@ -444,7 +444,7 @@ export default function AgendamentoPage() {
           </section>
 
           <div className="mt-auto pt-8 lg:hidden">
-            <div className="mb-4 rounded-xl bg-[#ead9df] px-4 py-3 text-xs">
+            <div className="mb-4 rounded-xl bg-muted px-4 py-3 text-xs">
               <div className="flex justify-between">
                 <span>Total</span>
                 <strong>R$ {total.toFixed(2).replace(".", ",")}</strong>
@@ -468,7 +468,7 @@ export default function AgendamentoPage() {
               onClick={agendar}
               className={`w-full rounded-lg py-4 text-sm font-bold transition ${
                 podeAgendar
-                  ? "bg-[#9b0b43] text-white"
+                  ? "bg-primary text-primary-foreground"
                   : "cursor-not-allowed bg-gray-300 text-gray-500"
               }`}
             >
@@ -477,12 +477,12 @@ export default function AgendamentoPage() {
           </div>
         </div>
 
-        <aside className="hidden h-fit rounded-[2rem] bg-[#fff9f3] p-6 shadow-sm lg:block">
+        <aside className="hidden h-fit rounded-[2rem] bg-card p-6 shadow-sm lg:block">
           <h2 className="mb-6 text-xl font-bold">Resumo do agendamento</h2>
 
           <div className="space-y-4 text-sm">
-            <div className="flex justify-between border-b border-[#ead9df] pb-3">
-              <span className="text-[#15152f]/60">Data</span>
+            <div className="flex justify-between border-b border-border pb-3">
+              <span className="text-muted-foreground">Data</span>
               <strong>
                 {data
                   ? new Date(`${data}T00:00:00`).toLocaleDateString("pt-BR")
@@ -490,14 +490,14 @@ export default function AgendamentoPage() {
               </strong>
             </div>
 
-            <div className="flex justify-between border-b border-[#ead9df] pb-3">
-              <span className="text-[#15152f]/60">Horário</span>
+            <div className="flex justify-between border-b border-border pb-3">
+              <span className="text-muted-foreground">Horário</span>
               <strong>{horario || "-"}</strong>
             </div>
 
-            <div className="border-b border-[#ead9df] pb-3">
+            <div className="border-b border-border pb-3">
               <div className="mb-2 flex justify-between">
-                <span className="text-[#15152f]/60">Serviços</span>
+                <span className="text-muted-foreground">Serviços</span>
                 <strong>{servicosEscolhidos.length}</strong>
               </div>
 
@@ -506,7 +506,7 @@ export default function AgendamentoPage() {
                   {servicosEscolhidos.map((servico) => (
                     <div
                       key={servico.id}
-                      className="flex justify-between rounded-lg bg-[#ead9df] px-3 py-2 text-xs font-semibold"
+                      className="flex justify-between rounded-lg bg-muted px-3 py-2 text-xs font-semibold"
                     >
                       <span>{servico.name}</span>
                       <span>R$ {servico.price.toFixed(2)}</span>
@@ -516,14 +516,14 @@ export default function AgendamentoPage() {
               )}
             </div>
 
-            <div className="flex justify-between border-b border-[#ead9df] pb-3">
-              <span className="text-[#15152f]/60">Duração</span>
+            <div className="flex justify-between border-b border-border pb-3">
+              <span className="text-muted-foreground">Duração</span>
               <strong>{duracao} min</strong>
             </div>
 
             <div className="flex justify-between text-lg">
               <span className="font-semibold">Total</span>
-              <strong className="text-[#9b0b43]">
+              <strong className="text-primary">
                 R$ {total.toFixed(2).replace(".", ",")}
               </strong>
             </div>
@@ -541,7 +541,7 @@ export default function AgendamentoPage() {
             onClick={agendar}
             className={`mt-6 w-full rounded-xl py-4 text-sm font-bold transition ${
               podeAgendar
-                ? "bg-[#9b0b43] text-white hover:bg-[#87093a]"
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
                 : "cursor-not-allowed bg-gray-300 text-gray-500"
             }`}
           >

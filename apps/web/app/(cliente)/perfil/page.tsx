@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 
 import { Avatar } from "@/components/shared/avatar"
+import { ServiceReviewModal } from "@/components/shared/ServiceReviewModal"
 import { servicosMock } from "@/mocks/servicos/servicos"
 import { useAuthStore } from "@/store/auth.store"
 
@@ -68,6 +69,11 @@ export default function PerfilPage() {
 
   const [cliente, setCliente] = useState(clienteInicial)
   const [filtro, setFiltro] = useState("TODOS")
+  const [reviewTarget, setReviewTarget] = useState<{
+    id: string
+    serviceSummary: string
+    professionalName: string
+  } | null>(null)
   const [modalDadosAberto, setModalDadosAberto] = useState(false)
   const [modalAcessoAberto, setModalAcessoAberto] = useState(false)
 
@@ -132,17 +138,77 @@ export default function PerfilPage() {
               <p className="text-sm text-gray-500">
                 Área do cliente Servix Beauty
               </p>
-            </div>
-          </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+            {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
           {possuiPendente && (
             <div className="flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-medium text-amber-700">
               <Clock3 size={16} />
               Você possui um agendamento pendente
-            </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
           )}
-        </div>
-      </div>
+          {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+        {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
       <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
         <section className="rounded-3xl border bg-white p-6 shadow-sm">
@@ -152,28 +218,100 @@ export default function PerfilPage() {
 
           <div className="mt-6 space-y-4">
             <div className="flex items-center gap-3 rounded-2xl border p-4">
-              <User className="text-rose-700" size={18} />
+              <User className="text-primary" size={18} />
               <div>
                 <p className="text-xs text-gray-500">Nome</p>
                 <p className="font-medium text-gray-900">{cliente.nome}</p>
-              </div>
-            </div>
+                {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
             <div className="flex items-center gap-3 rounded-2xl border p-4">
-              <Phone className="text-rose-700" size={18} />
+              <Phone className="text-primary" size={18} />
               <div>
                 <p className="text-xs text-gray-500">Telefone</p>
                 <p className="font-medium text-gray-900">{cliente.telefone}</p>
-              </div>
-            </div>
+                {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
             <div className="flex items-center gap-3 rounded-2xl border p-4">
-              <Mail className="text-rose-700" size={18} />
+              <Mail className="text-primary" size={18} />
               <div>
                 <p className="text-xs text-gray-500">E-mail</p>
                 <p className="font-medium text-gray-900">{cliente.email}</p>
-              </div>
-            </div>
+                {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
             <div className="flex items-center gap-3 rounded-2xl border p-4">
               <Star className="text-amber-500" size={18} />
@@ -194,10 +332,58 @@ export default function PerfilPage() {
                   <span className="text-sm text-gray-500">
                     ({perfilClienteMock.atendimentosRealizados} atendimentos)
                   </span>
-                </div>
-              </div>
-            </div>
-          </div>
+                  {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+                {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+            {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
           <div className="mt-6 flex flex-col gap-3">
             <button
@@ -222,12 +408,24 @@ export default function PerfilPage() {
                 })
                 setModalAcessoAberto(true)
               }}
-              className="flex items-center justify-center gap-2 rounded-2xl bg-rose-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-rose-800"
+              className="flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
             >
               <KeyRound size={16} />
               Alterar e-mail e senha
             </button>
-          </div>
+            {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
         </section>
 
         <section className="rounded-3xl border bg-white p-6 shadow-sm">
@@ -250,7 +448,7 @@ export default function PerfilPage() {
                   onClick={() => setFiltro(status)}
                   className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                     ativo
-                      ? "bg-rose-700 text-white"
+                      ? "bg-primary text-primary-foreground"
                       : "border bg-white text-gray-600 hover:bg-gray-50"
                   }`}
                 >
@@ -264,7 +462,19 @@ export default function PerfilPage() {
                 </button>
               )
             })}
-          </div>
+            {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
           <div className="mt-6 space-y-4">
             {agendamentosFiltrados.map((agendamento) => (
@@ -275,12 +485,24 @@ export default function PerfilPage() {
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <CalendarDays className="text-rose-700" size={18} />
+                      <CalendarDays className="text-primary" size={18} />
 
                       <h3 className="font-semibold text-gray-900">
                         {buscarNomeServico(agendamento.servicoId)}
                       </h3>
-                    </div>
+                      {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
                     <p className="mt-2 text-sm text-gray-500">
                       {agendamento.data} às {agendamento.horario}
@@ -289,7 +511,19 @@ export default function PerfilPage() {
                     <p className="text-sm text-gray-500">
                       Profissional: {agendamento.profissional}
                     </p>
-                  </div>
+                    {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
                   {agendamento.status === "PENDENTE" && (
                     <span className="flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-medium text-amber-700">
@@ -299,10 +533,26 @@ export default function PerfilPage() {
                   )}
 
                   {agendamento.status === "CONCLUIDO" && (
-                    <span className="flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-medium text-green-700">
-                      <CheckCircle2 size={16} />
-                      Concluído
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-medium text-green-700">
+                        <CheckCircle2 size={16} />
+                        Concluído
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReviewTarget({
+                            id: String(agendamento.id),
+                            serviceSummary: buscarNomeServico(agendamento.servicoId),
+                            professionalName: agendamento.profissional,
+                          })
+                        }
+                        className="flex items-center gap-1.5 rounded-full border border-primary px-4 py-2 text-sm font-medium text-primary transition hover:bg-primary/10"
+                      >
+                        <Star size={15} />
+                        Avaliar serviço
+                      </button>
+                    </div>
                   )}
 
                   {agendamento.status === "CANCELADO" && (
@@ -311,12 +561,60 @@ export default function PerfilPage() {
                       Cancelado
                     </span>
                   )}
-                </div>
-              </div>
+                  {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+                {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
             ))}
-          </div>
+            {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
         </section>
-      </div>
+        {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
       {modalDadosAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
@@ -329,7 +627,19 @@ export default function PerfilPage() {
               <button onClick={() => setModalDadosAberto(false)}>
                 <X size={18} />
               </button>
-            </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
             <div className="mt-5 space-y-4">
               <input
@@ -349,17 +659,53 @@ export default function PerfilPage() {
                 className="w-full rounded-2xl border px-4 py-3 text-sm"
                 placeholder="Telefone"
               />
-            </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
             <button
               onClick={salvarDadosPessoais}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-700 px-4 py-3 text-sm font-semibold text-white"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
             >
               <Save size={16} />
               Salvar alterações
             </button>
-          </div>
-        </div>
+            {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+          {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
       )}
 
       {modalAcessoAberto && (
@@ -373,7 +719,19 @@ export default function PerfilPage() {
               <button onClick={() => setModalAcessoAberto(false)}>
                 <X size={18} />
               </button>
-            </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
             <div className="mt-5 space-y-4">
               <input
@@ -410,17 +768,65 @@ export default function PerfilPage() {
                 className="w-full rounded-2xl border px-4 py-3 text-sm"
                 placeholder="Nova senha"
               />
-            </div>
+              {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
 
             <button
               onClick={salvarAcesso}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-700 px-4 py-3 text-sm font-semibold text-white"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
             >
               <Save size={16} />
               Salvar acesso
             </button>
-          </div>
-        </div>
+            {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+          {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
+      )}
+    </div>
+      )}
+      {reviewTarget && (
+        <ServiceReviewModal
+          open={Boolean(reviewTarget)}
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null)
+          }}
+          appointmentId={reviewTarget.id}
+          reviewToken="cliente-perfil"
+          serviceSummary={reviewTarget.serviceSummary}
+          professionalName={reviewTarget.professionalName}
+        />
       )}
     </div>
   )
