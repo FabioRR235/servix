@@ -1,6 +1,7 @@
 export type EmailTemplateName =
   | "test_email"
   | "verify_email"
+  | "password_reset"
   | "welcome_admin"
   | "new_business_superadmin"
   | "staff_invite"
@@ -70,6 +71,20 @@ export function renderEmailTemplate(
           `<p>Olá, ${name}!</p><p>Confirme seu e-mail para ativar sua conta:</p><p><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;padding:10px 18px;background:#850E35;color:#fff;text-decoration:none;border-radius:8px;">Confirmar e-mail</a></p>`,
         ),
         text: `Olá, ${String(payload.name ?? "")}! Confirme seu e-mail acessando: ${verifyUrl}`,
+      };
+    }
+
+    case "password_reset": {
+      const name = escapeHtml(payload.name ?? "Olá");
+      const resetUrl = String(payload.resetUrl ?? "");
+      const subject = "Redefinição de senha no Servix";
+      return {
+        subject,
+        html: wrapHtml(
+          subject,
+          `<p>Olá, ${name}!</p><p>Recebemos uma solicitação para redefinir sua senha. Clique no botão abaixo para criar uma nova senha (válido por 1 hora):</p><p><a href="${escapeHtml(resetUrl)}" style="display:inline-block;padding:10px 18px;background:#850E35;color:#fff;text-decoration:none;border-radius:8px;">Redefinir senha</a></p><p>Se você não solicitou esta alteração, ignore este e-mail.</p>`,
+        ),
+        text: `Olá, ${String(payload.name ?? "")}! Redefina sua senha acessando: ${resetUrl} (válido por 1 hora). Se você não solicitou, ignore este e-mail.`,
       };
     }
 

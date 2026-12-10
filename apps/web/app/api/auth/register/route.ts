@@ -59,6 +59,7 @@ export async function POST(req: Request) {
   const emailVerifyTokenHash = createHash("sha256")
     .update(rawVerifyToken)
     .digest("hex");
+  const emailVerifyExpiresAt = new Date(Date.now() + 24 * 60 * 60_000);
   const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60_000);
 
   const created = await rawDb.$transaction(async (tx) => {
@@ -69,6 +70,7 @@ export async function POST(req: Request) {
         phone: parsed.data.phone ?? null,
         passwordHash,
         emailVerifyTokenHash,
+        emailVerifyExpiresAt,
       },
     });
 

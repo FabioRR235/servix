@@ -1,4 +1,4 @@
-import NextAuth, { type DefaultSession } from "next-auth";
+import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { rawDb } from "@/lib/db";
@@ -29,6 +29,10 @@ declare module "next-auth" {
     role: SessionRole;
     isSuperAdmin: boolean;
   }
+}
+
+class EmailNotVerifiedError extends CredentialsSignin {
+  code = "EMAIL_NOT_VERIFIED";
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -92,6 +96,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
         if (!valid) {
           return null;
+        }
+
+        if (!user.emailVerifiedAt && !user.isSuperAdmin) {
+          throw new EmailNotVerifiedError();
         }
 
         const membership = user.memberships[0];
