@@ -13,11 +13,25 @@ export async function GET(req: Request) {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const user = await rawDb.user.findUnique({
     where: { emailVerifyTokenHash: tokenHash },
-    select: { id: true, emailVerifiedAt: true },
+    select: { id: true, emailVerifiedAt: true, emailVerifyExpiresAt: true },
   });
 
   if (!user) {
     return NextResponse.json({ error: "Token inválido ou expirado" }, { status: 404 });
+  }
+
+  if (user.emailVerifyExpiresAt && user.emailVerifyExpiresAt.getTime() < Date.now()) {
+    await rawDb.user.update({
+      where: { id: user.id },
+      data: {
+        emailVerifyTokenHash: null,
+        emailVerifyExpiresAt: null,
+      },
+    });
+    return NextResponse.json(
+      { error: "Token expirado. Solicite um novo e-mail de confirmação." },
+      { status: 410 },
+    );
   }
 
   await rawDb.user.update({
@@ -25,6 +39,7 @@ export async function GET(req: Request) {
     data: {
       emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
       emailVerifyTokenHash: null,
+      emailVerifyExpiresAt: null,
     },
   });
 

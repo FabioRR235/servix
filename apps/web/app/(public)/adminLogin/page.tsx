@@ -25,6 +25,8 @@ export default function AdminLoginPage() {
   const [senha, setSenha] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,7 +44,13 @@ export default function AdminLoginPage() {
       });
 
       if (result?.error) {
-        toast.error("E-mail ou senha inválidos.");
+        if (result.code === "EMAIL_NOT_VERIFIED") {
+          setUnverifiedEmail(email);
+          toast.error("Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.");
+        } else {
+          setUnverifiedEmail(null);
+          toast.error("E-mail ou senha inválidos.");
+        }
         return;
       }
 
@@ -137,9 +145,17 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-sm text-muted-foreground">
-                Senha
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Senha
+                </p>
+                <a
+                  href="/forgot-password"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Esqueci minha senha
+                </a>
+              </div>
 
               <FormField>
                 <div className="relative">
@@ -176,12 +192,40 @@ export default function AdminLoginPage() {
               </FormField>
             </div>
 
-            <button
-              type="button"
-              className="text-sm text-primary hover:underline"
-            >
-              Esqueci minha senha
-            </button>
+            {unverifiedEmail && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2">
+                <p>
+                  Sua conta ainda não foi confirmada. Verifique sua caixa de entrada ou solicite um novo link.
+                </p>
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={async () => {
+                    try {
+                      setResending(true);
+                      const res = await fetch("/api/auth/resend-verification", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email: unverifiedEmail }),
+                      });
+                      const data = await res.json().catch(() => ({}));
+                      if (!res.ok) {
+                        toast.error(data.error ?? "Não foi possível reenviar.");
+                      } else {
+                        toast.success(data.message ?? "E-mail de confirmação reenviado.");
+                      }
+                    } catch {
+                      toast.error("Erro ao reenviar confirmação.");
+                    } finally {
+                      setResending(false);
+                    }
+                  }}
+                  className="font-medium text-primary hover:underline disabled:opacity-50"
+                >
+                  {resending ? "Reenviando..." : "Reenviar e-mail de confirmação"}
+                </button>
+              </div>
+            )}
 
             <Button
               className="w-full h-11"
