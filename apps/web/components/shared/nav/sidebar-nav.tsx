@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import type { SessionRole } from "@/auth";
 import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES } from "@/constants/routes/admin";
 
-export function SidebarNav() {
+export function SidebarNav({ role = "ADMIN" }: { role?: SessionRole }) {
   const pathname = usePathname();
+  const visibleRoutes = ADMIN_ROUTES.filter(
+    (route) => !route.roles || route.roles.includes(role),
+  );
 
   return (
     <nav className="flex flex-col gap-1 px-3">
-      {ADMIN_ROUTES.map(({ label, href, icon: Icon }) => {
+      {visibleRoutes.map(({ label, href, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
 
         return (

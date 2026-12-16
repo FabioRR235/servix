@@ -9,10 +9,13 @@ import { SidebarNav } from "@/components/shared/nav/sidebar-nav";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
+import type { SessionRole } from "@/auth";
+
 type SidebarBrandingProps = {
   businessName?: string;
   logoUrl?: string | null;
   compact?: boolean;
+  userRole?: SessionRole;
 };
 
 function SidebarLogo({
@@ -77,6 +80,7 @@ function SidebarLogo({
 export function Sidebar({
   businessName,
   logoUrl,
+  userRole,
 }: SidebarBrandingProps) {
   return (
     <div className="hidden lg:block w-60 shrink-0">
@@ -87,7 +91,7 @@ export function Sidebar({
         />
 
         <div className="flex-1 overflow-y-auto">
-          <SidebarNav />
+          <SidebarNav role={userRole} />
         </div>
       </aside>
     </div>
@@ -97,6 +101,7 @@ export function Sidebar({
 export function MobileSidebar({
   businessName,
   logoUrl,
+  userRole,
 }: SidebarBrandingProps) {
   const [open, setOpen] = useState(false);
 
