@@ -189,7 +189,7 @@ export default function BusinessClientLoginPage() {
               )}
               <button
                 type="button"
-                onClick={() => router.push("/recuperar-senha")}
+                onClick={() => router.push("/forgot-password")}
                 className="text-sm text-primary cursor-pointer text-end hover:underline"
               >
                 Esqueci minha senha
