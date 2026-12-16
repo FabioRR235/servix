@@ -4,13 +4,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rawDb } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { passwordSchema } from "@/lib/validations/password";
 
 const resetPasswordSchema = z.object({
   token: z.string().trim().min(1, "Token obrigatório"),
-  password: z
-    .string()
-    .min(8, "A senha deve ter pelo menos 8 caracteres")
-    .max(100, "Senha muito longa"),
+  password: passwordSchema,
 });
 
 export async function POST(req: Request) {

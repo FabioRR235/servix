@@ -5,13 +5,14 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { rawDb } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { passwordSchema } from "@/lib/validations/password";
 import { optionalPhoneSchema } from "@/lib/validations/phone";
 
 const acceptInviteSchema = z.object({
   token: z.string().min(1),
   name: z.string().trim().min(2).max(80).optional(),
   phone: optionalPhoneSchema,
-  password: z.string().min(8, "A senha deve ter pelo menos 8 caracteres").max(100).optional(),
+  password: passwordSchema.optional(),
 });
 
 export async function POST(req: Request) {

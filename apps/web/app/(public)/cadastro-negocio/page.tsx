@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { isPasswordValid } from "@/lib/validations/password";
+import { PasswordRequirements } from "@/components/shared/password-requirements";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Loader2, Building2, LogIn, Eye, EyeOff } from "lucide-react";
@@ -150,7 +152,8 @@ export default function CadastroNegocioPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres (maiúscula, minúscula e especial)"
+                  minLength={8}
                   className="h-11"
                 />
                 <button
@@ -162,9 +165,14 @@ export default function CadastroNegocioPage() {
                 </button>
               </div>
             </FormField>
+            <PasswordRequirements password={password} className="pt-1" />
           </div>
 
-          <Button type="submit" className="h-11 w-full" disabled={loading}>
+          <Button
+            type="submit"
+            className="h-11 w-full"
+            disabled={loading || !isPasswordValid(password)}
+          >
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
