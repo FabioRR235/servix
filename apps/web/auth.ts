@@ -1,7 +1,9 @@
 import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { rawDb } from "@/lib/db";
+import { resolveGoogleTeamUser } from "@/lib/google-auth";
 import { loginSchema } from "@/lib/validations/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
@@ -43,6 +45,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/adminLogin",
   },
   providers: [
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+    }),
     Credentials({
       name: "Credentials",
       credentials: {
@@ -122,6 +128,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
+    async signIn({ user, account, profile }) {
+      if (account?.provider === "google") {
+        const result = await resolveGoogleTeamUser({
+          email: profile?.email ?? user?.email,
+          emailVerified: Boolean(
+            (profile as { email_verified?: boolean } | undefined)?.email_verified,
+          ),
+          providerAccountId: account.providerAccountId,
+        });
+        if (!result.ok) {
+          return false;
+        }
+        Object.assign(user, result.user);
+      }
+      return true;
+    },
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.userId = user.id;

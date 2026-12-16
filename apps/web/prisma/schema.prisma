@@ -62,11 +62,27 @@ model User {
   memberships          BusinessMember[]
   auditLogs            AuditLog[]
   passwordResetTokens  PasswordResetToken[]
+  authAccounts         AuthAccount[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("users")
+}
+
+model AuthAccount {
+  id                String @id @default(cuid())
+  userId            String
+  provider          String
+  providerAccountId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("auth_accounts")
 }
 
 model PasswordResetToken {
@@ -218,6 +234,7 @@ model Client {
   business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
   appointments Appointment[]
   reviews      Review[]
+  identities   ClientIdentity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -225,6 +242,21 @@ model Client {
   @@unique([businessId, phone])
   @@index([businessId, name])
   @@map("clients")
+}
+
+model ClientIdentity {
+  id                String @id @default(cuid())
+  clientId          String
+  provider          String
+  providerAccountId String
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@index([clientId])
+  @@map("client_identities")
 }
 
 model Appointment {
