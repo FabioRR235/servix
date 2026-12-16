@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { phoneSchema } from "@/lib/validations/phone";
 
 export const createPublicBookingSchema = z.object({
   clientName: z.string().trim().min(2, "Nome obrigatório").max(80),
-  clientPhone: z.string().trim().min(8, "Telefone obrigatório").max(20),
+  clientPhone: phoneSchema,
   clientEmail: z.string().trim().email("E-mail inválido").optional().or(z.literal("")),
   serviceIds: z.array(z.string().min(1)).min(1, "Selecione ao menos um serviço"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),

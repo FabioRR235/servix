@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { formatPhone } from "@/lib/formatters/phone";
 import {
   ArrowLeft,
   BanknoteX,
@@ -190,7 +191,7 @@ export default function ClienteDetalhesClient({ id }: Props) {
             <div className="flex items-center gap-2 rounded-xl bg-muted/40 px-3 py-2">
               <Phone className="size-4 text-primary" />
               <span className="truncate">
-                {cliente.phone || "Sem telefone"}
+                {cliente.phone ? formatPhone(cliente.phone) : "Sem telefone"}
               </span>
             </div>
 

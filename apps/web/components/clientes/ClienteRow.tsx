@@ -5,6 +5,7 @@ import type { Client } from "@/types/cliente";
 import { Avatar } from "../shared/avatar";
 import { BanknoteX, Star, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { formatPhone } from "@/lib/formatters/phone";
 
 interface ClienteRowProps {
   cliente: Client;
@@ -41,7 +42,7 @@ export function ClienteRow({ cliente, onToggleFavorito }: ClienteRowProps) {
               <h3 className="font-semibold leading-none">{cliente.name}</h3>
 
               <p className="text-xs text-muted-foreground mt-1">
-                {cliente.phone}
+                {formatPhone(cliente.phone)}
               </p>
 
               <p className="text-xs text-muted-foreground">{cliente.email}</p>

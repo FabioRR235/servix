@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { KeyRound, Save, ShieldCheck, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/shared/avatar";
+import { PhoneInput } from "@/components/shared/phone-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -175,10 +176,10 @@ export default function AdminUsuarioPage() {
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Telefone</label>
-            <Input
+            <PhoneInput
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="(00) 00000-0000"
+              placeholder="(11) 99999-9999"
             />
           </div>
         </div>

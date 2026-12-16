@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/form-field";
+import { PhoneInput } from "@/components/shared/phone-input";
 import { registerBusinessSchema } from "@/lib/validations/auth";
 
 export default function CadastroNegocioPage() {
@@ -132,7 +133,7 @@ export default function CadastroNegocioPage() {
           <div className="space-y-1">
             <p className="text-sm text-muted-foreground">Telefone (opcional)</p>
             <FormField>
-              <Input
+              <PhoneInput
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="(11) 99999-9999"

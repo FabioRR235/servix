@@ -13,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PhoneInput } from "@/components/shared/phone-input";
 import { BottomNav } from "@/components/shared/nav/bottom-nav";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/store/auth.store";
@@ -687,7 +688,7 @@ export default function PublicBookingPage() {
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                 />
-                <Input
+                <PhoneInput
                   placeholder="Seu WhatsApp / Telefone *"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
@@ -811,7 +812,7 @@ export default function PublicBookingPage() {
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                 />
-                <Input
+                <PhoneInput
                   placeholder="Seu WhatsApp / Telefone *"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
