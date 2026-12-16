@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleSessionError, requireSession } from "@/lib/auth-session";
 import { rawDb } from "@/lib/db";
+import { passwordSchema } from "@/lib/validations/password";
 import { optionalPhoneSchema } from "@/lib/validations/phone";
 
 const updateProfileSchema = z.object({
@@ -10,7 +11,7 @@ const updateProfileSchema = z.object({
   email: z.string().trim().email("E-mail inválido").optional(),
   phone: optionalPhoneSchema.nullable(),
   currentPassword: z.string().min(1).optional(),
-  newPassword: z.string().min(6, "A nova senha deve ter pelo menos 6 caracteres").optional(),
+  newPassword: passwordSchema.optional(),
 });
 
 export async function GET() {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isPasswordValid, validatePassword } from "@/lib/validations/password";
+import { PasswordRequirements } from "@/components/shared/password-requirements";
 import { useRouter } from "next/navigation";
 import { KeyRound, Save, ShieldCheck, UserCog } from "lucide-react";
 import { toast } from "sonner";
@@ -90,8 +92,9 @@ export default function AdminUsuarioPage() {
       toast.error("Preencha a senha atual e a nova senha.");
       return;
     }
-    if (newPassword.length < 6) {
-      toast.error("A nova senha deve ter pelo menos 6 caracteres.");
+    const passwordCheck = validatePassword(newPassword);
+    if (!passwordCheck.valid) {
+      toast.error(passwordCheck.error ?? "Senha inválida.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -216,8 +219,10 @@ export default function AdminUsuarioPage() {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres (maiúscula, minúscula e especial)"
+              minLength={8}
             />
+            <PasswordRequirements password={newPassword} className="pt-1" />
           </div>
 
           <div className="space-y-1.5">
@@ -231,7 +236,12 @@ export default function AdminUsuarioPage() {
           </div>
         </div>
 
-        <Button type="submit" variant="secondary" disabled={savingPassword} className="gap-2">
+        <Button
+          type="submit"
+          variant="secondary"
+          disabled={savingPassword || !isPasswordValid(newPassword)}
+          className="gap-2"
+        >
           <KeyRound className="size-4" />
           {savingPassword ? "Alterando..." : "Atualizar senha"}
         </Button>

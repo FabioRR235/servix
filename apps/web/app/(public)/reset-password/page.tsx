@@ -6,6 +6,8 @@ import { KeyRound, Loader2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isPasswordValid, validatePassword } from "@/lib/validations/password";
+import { PasswordRequirements } from "@/components/shared/password-requirements";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -22,8 +24,9 @@ function ResetPasswordForm() {
       toast.error("Token de redefinição ausente.");
       return;
     }
-    if (password.length < 8) {
-      toast.error("A senha deve ter pelo menos 8 caracteres.");
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.valid) {
+      toast.error(passwordCheck.error ?? "Senha inválida.");
       return;
     }
     if (password !== confirmPassword) {
@@ -74,13 +77,14 @@ function ResetPasswordForm() {
             <Input
               id="password"
               type="password"
-              placeholder="Mínimo 8 caracteres"
+              placeholder="Mínimo 8 caracteres (maiúscula, minúscula e especial)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="h-11"
               minLength={8}
               required
             />
+            <PasswordRequirements password={password} className="pt-1" />
           </div>
 
           <div className="space-y-1.5">
@@ -97,9 +101,14 @@ function ResetPasswordForm() {
               minLength={8}
               required
             />
+            <PasswordRequirements password={password} className="pt-1" />
           </div>
 
-          <Button type="submit" className="w-full h-11" disabled={loading}>
+          <Button
+            type="submit"
+            className="w-full h-11"
+            disabled={loading || !isPasswordValid(password)}
+          >
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />

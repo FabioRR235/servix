@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { isPasswordValid } from "@/lib/validations/password";
+import { PasswordRequirements } from "@/components/shared/password-requirements";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -75,15 +77,22 @@ export default function AcceptInvitePage() {
           />
         </div>
         <div className="space-y-1">
-          <label className="text-sm font-medium">Senha (mínimo 8 caracteres)</label>
+          <label className="text-sm font-medium">
+            Senha (mínimo 8 caracteres, com maiúscula, minúscula e especial)
+          </label>
           <Input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="********"
           />
+          <PasswordRequirements password={password} className="pt-1" />
         </div>
-        <Button type="submit" className="w-full" disabled={submitting}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={submitting || !isPasswordValid(password)}
+        >
           {submitting ? "Processando..." : "Aceitar convite"}
         </Button>
       </form>
