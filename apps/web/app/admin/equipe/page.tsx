@@ -14,12 +14,21 @@ type MemberRow = {
   user: { name: string; email: string };
 };
 
+type InviteStatus = "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
+
 type InviteRow = {
   id: string;
   email: string;
   role: "ADMIN" | "STAFF";
-  token: string;
+  status: InviteStatus;
   expiresAt: string;
+};
+
+const INVITE_STATUS_LABELS: Record<InviteStatus, string> = {
+  PENDING: "Pendente",
+  ACCEPTED: "Aceito",
+  EXPIRED: "Expirado",
+  REVOKED: "Cancelado",
 };
 
 export default function EquipePage() {
@@ -137,8 +146,63 @@ export default function EquipePage() {
                 Convites pendentes
               </h2>
               {invites.map((inv) => (
-                <div key={inv.id} className="rounded-xl border border-border p-3 text-sm">
-                  {inv.email} ({inv.role}) — token: <code>{inv.token}</code>
+                <div
+                  key={inv.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm"
+                >
+                  <div>
+                    <span className="font-medium">{inv.email}</span>{" "}
+                    <span className="text-muted-foreground">({inv.role})</span>{" "}
+                    <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+                      {INVITE_STATUS_LABELS[inv.status] ?? inv.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {inv.status !== "ACCEPTED" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          const res = await fetch("/api/admin/team", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ email: inv.email, role: inv.role }),
+                          });
+                          if (!res.ok) {
+                            const err = await res.json().catch(() => null);
+                            toast.error(err?.error ?? "Erro ao reenviar convite");
+                            return;
+                          }
+                          toast.success("Convite reenviado!");
+                          void loadTeam();
+                        }}
+                      >
+                        Reenviar
+                      </Button>
+                    )}
+                    {inv.status === "PENDING" && (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={async () => {
+                          const res = await fetch(`/api/admin/team/invites/${inv.id}`, {
+                            method: "DELETE",
+                          });
+                          if (!res.ok) {
+                            const err = await res.json().catch(() => null);
+                            toast.error(err?.error ?? "Erro ao cancelar convite");
+                            return;
+                          }
+                          toast.success("Convite cancelado!");
+                          void loadTeam();
+                        }}
+                      >
+                        Cancelar
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
