@@ -7,6 +7,7 @@ export type EmailTemplateName =
   | "staff_invite"
   | "appointment_confirmation"
   | "appointment_reminder"
+  | "appointment_rescheduled"
   | "appointment_canceled"
   | "appointment_review_request"
   | "billing_trial_ending"
@@ -57,6 +58,25 @@ export function renderEmailTemplate(
         subject,
         html: wrapHtml(subject, "<p>Configuração de e-mail via Resend validada com sucesso.</p>"),
         text: "Configuração de e-mail via Resend validada com sucesso.",
+      };
+    }
+    case "appointment_rescheduled": {
+      const clientName = escapeHtml(payload.clientName ?? "Cliente");
+      const serviceName = escapeHtml(payload.serviceName ?? "Serviço");
+      const businessName = escapeHtml(payload.businessName ?? "Servix");
+      const newDate = payload.newStartsAt
+        ? new Date(String(payload.newStartsAt)).toLocaleString("pt-BR", {
+            timeZone: "America/Sao_Paulo",
+          })
+        : "";
+      const subject = `Agendamento remarcado — ${businessName}`;
+      return {
+        subject,
+        html: wrapHtml(
+          subject,
+          `<p>Olá, <strong>${clientName}</strong>!</p><p>Seu agendamento de <strong>${serviceName}</strong> em <strong>${businessName}</strong> foi remarcado para <strong>${escapeHtml(newDate)}</strong>.</p>`,
+        ),
+        text: `Olá, ${String(payload.clientName ?? "Cliente")}! Seu agendamento de ${String(payload.serviceName ?? "Serviço")} em ${String(payload.businessName ?? "Servix")} foi remarcado para ${newDate}.`,
       };
     }
 
