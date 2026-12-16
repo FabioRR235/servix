@@ -17,9 +17,11 @@ test("STAFF can access own agenda, appointments, and receivePayment, but is deni
   assert.equal(can("STAFF", "update", "appointments"), true);
   assert.equal(can("STAFF", "receivePayment", "appointments"), true);
   assert.equal(can("STAFF", "read", "clients"), true);
-  assert.equal(can("STAFF", "read", "services"), true);
+  assert.equal(can("STAFF", "read", "schedules"), true);
+  assert.equal(can("STAFF", "update", "schedules"), true);
 
   // Forbidden for STAFF (must return 403 on routes)
+  assert.equal(can("STAFF", "read", "services"), false);
   assert.equal(can("STAFF", "create", "services"), false);
   assert.equal(can("STAFF", "update", "services"), false);
   assert.equal(can("STAFF", "delete", "services"), false);
