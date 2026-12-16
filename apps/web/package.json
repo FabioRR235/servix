@@ -8,7 +8,12 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "tsx --test tests/*.test.ts",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "db:push": "npx prisma db push /prisma/schema.prisma",
+    "db:generate": "npx prisma generate /prisma/schema.prisma",
+    "db:studio": "npx prisma studio /prisma/schema.prisma",
+    "db:setup": "npm run db:push && npm run db:generate",
+    "db:dev": "npm run db:setup && npm run db:studio"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
