@@ -8,6 +8,11 @@ import { Button } from "@/components/ui/button";
 import { InfoRapidas } from "@/components/horarios/Inforapidas";
 import { DayList } from "@/components/horarios/DayList";
 import { BlockedDates } from "@/components/horarios/BlockedDates";
+import {
+  ConflictResolutionModal,
+  type ConflictResolution,
+} from "@/components/horarios/ConflictResolutionModal";
+import type { AffectedAppointment } from "@/lib/schedule-conflicts";
 
 import { DEFAULT_CONFIG, DAYS } from "@/components/horarios/contants";
 import {
@@ -64,6 +69,8 @@ export default function HorariosPage() {
   const [copySource, setCopySource] = useState<string | null>(null);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const [saving, setSaving] = useState(false);
+  const [conflicts, setConflicts] = useState<AffectedAppointment[]>([]);
+  const [conflictModalOpen, setConflictModalOpen] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
     type: "success" | "error";
@@ -288,7 +295,10 @@ export default function HorariosPage() {
     showToast("Horário padrão (09:00–18:00) aplicado");
   };
 
-  const handleSave = async () => {
+  const saveSchedules = async (
+    resolutions?: ConflictResolution[],
+    overrideBlockedDates?: BlockedDate[],
+  ) => {
     for (const day of DAYS) {
       const d = config[day.key];
       if (d.active && !d.blocked && !validateTime(d.open, d.close)) {
@@ -326,7 +336,7 @@ export default function HorariosPage() {
       })),
     );
 
-    const blockedDatesPayload = blockedDates.map((bd) => ({
+    const blockedDatesPayload = (overrideBlockedDates ?? blockedDates).map((bd) => ({
       date: bd.date,
       reason: bd.reason,
     }));
@@ -340,13 +350,21 @@ export default function HorariosPage() {
           schedules: schedulesPayload,
           breaks: breaksPayload,
           blockedDates: blockedDatesPayload,
+          ...(resolutions ? { resolutions } : {}),
         }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => null);
+        if (res.status === 409 && Array.isArray(err?.conflicts)) {
+          setConflicts(err.conflicts);
+          setConflictModalOpen(true);
+          return;
+        }
         showToast(err?.error ?? "Erro ao salvar horários.", "error");
         return;
       }
+      setConflictModalOpen(false);
+      setConflicts([]);
       showToast("Horários salvos com sucesso!");
     } catch {
       showToast("Erro de conexão ao salvar horários.", "error");
@@ -354,6 +372,8 @@ export default function HorariosPage() {
       setSaving(false);
     }
   };
+
+  const handleSave = () => saveSchedules();
 
   // ── Derived ────────────────────────────────────────────────────────────────
   const activeDaysCount = DAYS.filter(
@@ -413,7 +433,10 @@ export default function HorariosPage() {
       {/* Blocked specific dates */}
       <BlockedDates
         dates={blockedDates}
-        onChange={setBlockedDates}
+        onChange={(nextDates) => {
+          setBlockedDates(nextDates);
+          void saveSchedules(undefined, nextDates);
+        }}
         onToast={showToast}
       />
 
@@ -450,6 +473,14 @@ export default function HorariosPage() {
         <Save size={16} />
         {saving ? "Salvando..." : "Salvar Horários"}
       </Button>
+
+      <ConflictResolutionModal
+        open={conflictModalOpen}
+        conflicts={conflicts}
+        saving={saving}
+        onClose={() => setConflictModalOpen(false)}
+        onConfirm={(resolutions) => saveSchedules(resolutions)}
+      />
 
       {/* Toast */}
       {toast && (

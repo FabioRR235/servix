@@ -9,6 +9,20 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: servix
+          POSTGRES_PASSWORD: servix_test
+          POSTGRES_DB: servix_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,5 +37,8 @@ jobs:
         run: npm run lint --workspace=web
       - name: Type check
         run: npx --workspace=web tsc --noEmit
-      - name: Unit tests
+      - name: Unit and integration tests
+        env:
+          DATABASE_URL: postgresql://servix:servix_test@localhost:5432/servix_test
+          RUN_PG_INTEGRATION_TESTS: "1"
         run: npm test --workspace=web
