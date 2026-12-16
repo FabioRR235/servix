@@ -98,11 +98,12 @@ export async function PATCH(
 
     const availableSlots = calcularHorarios({
       date: sp.dateStr,
-      durationMin,
+      durationMinutes: durationMin,
+      timezone: "America/Sao_Paulo",
       schedules,
       breaks,
-      blockedDates,
-      appointments: dayAppointments,
+      blockedDates: blockedDates.map((b) => b.date.toISOString().slice(0, 10)),
+      existingAppointments: dayAppointments,
     });
 
     if (!availableSlots.includes(requestedSlot)) {
@@ -129,12 +130,16 @@ export async function PATCH(
     });
 
     if (existing.client.email) {
-      await enqueueEmail(existing.client.email, "appointment_rescheduled", {
-        clientName: existing.client.name,
-        serviceName,
-        businessName: session.businessName,
-        oldStartsAt: existing.startsAt.toISOString(),
-        newStartsAt: newStart.toISOString(),
+      await enqueueEmail({
+        to: existing.client.email,
+        template: "appointment_rescheduled",
+        payload: {
+          clientName: existing.client.name,
+          serviceName,
+          businessName: session.businessName,
+          oldStartsAt: existing.startsAt.toISOString(),
+          newStartsAt: newStart.toISOString(),
+        },
       }).catch(() => {});
     }
 

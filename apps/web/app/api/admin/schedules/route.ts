@@ -212,7 +212,7 @@ export async function PUT(req: Request) {
     );
 
     for (const item of notifications) {
-      await enqueueEmail(item.to, item.template, item.payload).catch(() => {});
+      await enqueueEmail(item).catch(() => {});
     }
 
     return NextResponse.json({ ok: true });

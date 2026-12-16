@@ -128,7 +128,6 @@ export function ConflictResolutionModal({
             <DatePickerInput
               value={bulkDate}
               onChange={setBulkDate}
-              placeholder="Selecione a data"
             />
           </div>
           <Button
@@ -217,7 +216,6 @@ export function ConflictResolutionModal({
                             },
                           }));
                         }}
-                        placeholder="Selecione a data"
                       />
                     </div>
                     <TimeInput
