@@ -48,7 +48,9 @@ export async function GET() {
           },
         },
       }),
-      rawDb.user.count(),
+      rawDb.user.count({
+        where: { isSuperAdmin: false },
+      }),
       rawDb.appointment.count(),
     ]);
 

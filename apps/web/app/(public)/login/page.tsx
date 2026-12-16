@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { Loader2, UserPlus } from "lucide-react";
@@ -40,20 +40,6 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter();
-
-  useEffect(() => {
-    const existingUser = localStorage.getItem("user");
-
-    if (!existingUser) {
-      const defaultUser = {
-        nome: "Fábio",
-        email: "fabio@gmail.com",
-        senha: "123456",
-      };
-
-      localStorage.setItem("user", JSON.stringify(defaultUser));
-    }
-  }, []);
 
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -192,7 +178,7 @@ export default function LoginPage() {
               )}
               <button
                 type="button"
-                onClick={() => router.push("/recuperar-senha")}
+                onClick={() => router.push("/forgot-password")}
                 className="text-sm text-primary cursor-pointer text-end hover:underline"
               >
                 Esqueci minha senha
