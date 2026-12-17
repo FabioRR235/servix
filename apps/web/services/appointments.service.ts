@@ -62,6 +62,7 @@ export async function getAppointments(): Promise<Appointment[]> {
     startsAt: appt.startsAt,
     status: mapApiStatusToUi(appt.status),
     paymentStatus: appt.paymentStatus as PaymentStatus,
+    paymentMethod: (appt.paymentMethod as PaymentMethod | null) ?? null,
     isReviewed: Boolean(appt.review),
   }));
 }

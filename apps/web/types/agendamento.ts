@@ -14,6 +14,7 @@ export type Appointment = {
   startsAt: string;
   status: AppointmentStatus;
   paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod | null;
   isReviewed: boolean;
 };
 

@@ -89,6 +89,13 @@ export default function FaturamentoPage() {
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((transaction) => {
+      if (
+        transaction.appointmentStatus === "CANCELLED" ||
+        transaction.appointmentStatus === "NO_SHOW"
+      ) {
+        return false;
+      }
+
       const transactionDay = new Date(transaction.occurredAt).toLocaleDateString(
         "en-CA",
       );
@@ -130,11 +137,26 @@ export default function FaturamentoPage() {
   const summary = useMemo(() => {
     return filteredTransactions.reduce(
       (acc, transaction) => {
-        acc.expected += transaction.amount;
+        if (
+          transaction.appointmentStatus === "CANCELLED" ||
+          transaction.appointmentStatus === "NO_SHOW"
+        ) {
+          return acc;
+        }
 
-        if (transaction.paymentStatus === "PAID") {
+        if (transaction.paymentStatus !== "WAIVED") {
+          acc.expected += transaction.amount;
+        }
+
+        if (
+          transaction.appointmentStatus === "COMPLETED" &&
+          transaction.paymentStatus === "PAID"
+        ) {
           acc.received += transaction.amount;
-        } else {
+        } else if (
+          transaction.appointmentStatus === "COMPLETED" &&
+          transaction.paymentStatus === "PENDING"
+        ) {
           acc.pending += transaction.amount;
         }
 
@@ -297,6 +319,14 @@ export default function FaturamentoPage() {
               >
                 <span className="h-2 w-2 rounded-full bg-amber-500" />
                 Pendente
+              </button>
+
+              <button
+                onClick={() => setPaymentFilter("WAIVED")}
+                className={statusFilterStyle(paymentFilter === "WAIVED")}
+              >
+                <span className="h-2 w-2 rounded-full bg-slate-400" />
+                Dispensado
               </button>
             </div>
           </div>
