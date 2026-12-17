@@ -363,6 +363,7 @@ model CashClosing {
   id                String   @id @default(cuid())
   businessId        String
   closedByMemberId  String?
+  businessDate      DateTime @db.Date
   startsAt          DateTime
   endsAt            DateTime
   totalAmount       Decimal  @db.Decimal(10, 2)
@@ -377,6 +378,7 @@ model CashClosing {
 
   createdAt DateTime @default(now())
 
+  @@unique([businessId, businessDate])
   @@index([businessId, createdAt])
   @@map("cash_closings")
 }

@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handleSessionError, requireSession } from "@/lib/auth-session";
+import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
 import { rawDb, scopedDb } from "@/lib/db";
 import { loadBusinessEntitlements, requireActiveBusiness } from "@/lib/entitlements";
 import { enqueueEmail } from "@/lib/mail";
+import { deriveInviteStatus } from "@/lib/invite-status";
 import { can } from "@/lib/rbac";
 
 const inviteMemberSchema = z.object({
@@ -29,15 +30,12 @@ export async function GET() {
         orderBy: { createdAt: "asc" },
       }),
       db.memberInvite.findMany({
-        where: {
-          acceptedAt: null,
-          revokedAt: null,
-          expiresAt: { gt: new Date() },
-        },
         select: {
           id: true,
           email: true,
           role: true,
+          acceptedAt: true,
+          revokedAt: true,
           expiresAt: true,
           createdAt: true,
         },
@@ -45,7 +43,13 @@ export async function GET() {
       }),
     ]);
 
-    return NextResponse.json({ members, invites });
+    const now = new Date();
+    const mappedInvites = invites.map((inv) => ({
+      ...inv,
+      status: deriveInviteStatus(inv, now),
+    }));
+
+    return NextResponse.json({ members, invites: mappedInvites });
   } catch (error) {
     return handleSessionError(error);
   }
@@ -54,6 +58,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const session = await requireSession();
+    await requireNoPendingCashClosing(session);
     if (!can(session.role, "create", "team")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }

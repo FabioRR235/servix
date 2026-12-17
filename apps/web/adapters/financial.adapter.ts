@@ -10,28 +10,37 @@ export function appointmentsToFinancialTransactions(
   appointments: Appointment[],
   clients: Client[],
 ): FinancialTransaction[] {
-  return appointments.map((appointment) => {
-    const client = clients.find((item) => item.id === appointment.clientId);
-    const amount = appointment.services.reduce(
-      (total, service) => total + service.price,
-      0,
-    );
+  return appointments
+    .filter(
+      (appointment) =>
+        appointment.status !== "CANCELLED" && appointment.status !== "NO_SHOW",
+    )
+    .map((appointment) => {
+      const client = clients.find((item) => item.id === appointment.clientId);
+      const amount = appointment.services.reduce(
+        (total, service) => total + service.price,
+        0,
+      );
 
-    return {
-      id: `appointment-${appointment.id}`,
-      appointmentId: appointment.id,
-      clientId: appointment.clientId,
-      clientName: client?.name ?? "Cliente",
-      serviceNames: appointment.services.map((service) => service.name),
-      type: "APPOINTMENT_REVENUE",
-      appointmentStatus: appointment.status,
-      paymentStatus: appointment.paymentStatus,
-      paymentMethod: appointment.paymentStatus === "PAID" ? "PIX" : "ON_CREDIT",
-      amount,
-      occurredAt: appointment.startsAt,
-      paidAt: appointment.paymentStatus === "PAID" ? appointment.startsAt : undefined,
-    };
-  });
+      return {
+        id: `appointment-${appointment.id}`,
+        appointmentId: appointment.id,
+        clientId: appointment.clientId,
+        clientName: client?.name ?? "Cliente",
+        serviceNames: appointment.services.map((service) => service.name),
+        type: "APPOINTMENT_REVENUE",
+        appointmentStatus: appointment.status,
+        paymentStatus: appointment.paymentStatus,
+        paymentMethod: appointment.paymentMethod ?? undefined,
+        amount,
+        occurredAt: appointment.startsAt,
+        paidAt:
+          appointment.status === "COMPLETED" &&
+          appointment.paymentStatus === "PAID"
+            ? appointment.startsAt
+            : undefined,
+      };
+    });
 }
 
 export function filterFinancialTransactions(
@@ -39,6 +48,13 @@ export function filterFinancialTransactions(
   filters: FinancialFilters = {},
 ): FinancialTransaction[] {
   return transactions.filter((transaction) => {
+    if (
+      transaction.appointmentStatus === "CANCELLED" ||
+      transaction.appointmentStatus === "NO_SHOW"
+    ) {
+      return false;
+    }
+
     const transactionDate = transaction.occurredAt.slice(0, 10);
 
     if (filters.startDate && transactionDate < filters.startDate) return false;
@@ -57,13 +73,28 @@ export function summarizeFinancialTransactions(
 ): FinancialSummary {
   return transactions.reduce<FinancialSummary>(
     (summary, transaction) => {
-      summary.expectedAmount += transaction.amount;
+      if (
+        transaction.appointmentStatus === "CANCELLED" ||
+        transaction.appointmentStatus === "NO_SHOW"
+      ) {
+        return summary;
+      }
+
+      if (transaction.paymentStatus !== "WAIVED") {
+        summary.expectedAmount += transaction.amount;
+      }
       summary.transactionCount += 1;
 
-      if (transaction.paymentStatus === "PAID") {
+      if (
+        transaction.appointmentStatus === "COMPLETED" &&
+        transaction.paymentStatus === "PAID"
+      ) {
         summary.receivedAmount += transaction.amount;
         summary.paidCount += 1;
-      } else {
+      } else if (
+        transaction.appointmentStatus === "COMPLETED" &&
+        transaction.paymentStatus === "PENDING"
+      ) {
         summary.pendingAmount += transaction.amount;
         summary.pendingCount += 1;
       }

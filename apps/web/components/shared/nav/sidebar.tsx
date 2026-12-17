@@ -3,11 +3,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarNav } from "@/components/shared/nav/sidebar-nav";
 import { cn } from "@/lib/utils";
-import Link from "next/link";
 
 import type { SessionRole } from "@/auth";
 
@@ -16,12 +17,14 @@ type SidebarBrandingProps = {
   logoUrl?: string | null;
   compact?: boolean;
   userRole?: SessionRole;
+  onNavigate?: () => void;
 };
 
 function SidebarLogo({
   businessName,
   logoUrl,
   compact = false,
+  onNavigate,
 }: SidebarBrandingProps) {
   const displayName = businessName || "Servix";
 
@@ -34,6 +37,7 @@ function SidebarLogo({
     >
       <Link
         href="/admin"
+        onClick={() => onNavigate?.()}
         className="flex flex-col items-center gap-1"
       >
         {logoUrl ? (
@@ -103,7 +107,9 @@ export function MobileSidebar({
   logoUrl,
   userRole,
 }: SidebarBrandingProps) {
-  const [open, setOpen] = useState(false);
+  const [openedForPath, setOpenedForPath] = useState<string | null>(null);
+  const pathname = usePathname();
+  const open = openedForPath === pathname;
 
   useEffect(() => {
     if (!open) return;
@@ -121,7 +127,7 @@ export function MobileSidebar({
       <Button
         variant="ghost"
         size="icon"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpenedForPath(pathname)}
         aria-label="Abrir menu"
         className="lg:hidden cursor-pointer"
       >
@@ -131,7 +137,7 @@ export function MobileSidebar({
       {open && (
         <div
           className="fixed inset-0 z-40 bg-black/40 lg:hidden"
-          onClick={() => setOpen(false)}
+          onClick={() => setOpenedForPath(null)}
           aria-hidden
         />
       )}
@@ -150,7 +156,7 @@ export function MobileSidebar({
           <Button
             variant="default"
             size="icon"
-            onClick={() => setOpen(false)}
+            onClick={() => setOpenedForPath(null)}
             aria-label="Fechar menu"
             className="absolute right-3 top-3 z-10 size-8 cursor-pointer"
           >
@@ -161,12 +167,16 @@ export function MobileSidebar({
             businessName={businessName}
             logoUrl={logoUrl}
             compact
+            onNavigate={() => setOpenedForPath(null)}
           />
         </div>
 
         {/* Navegação */}
         <div className="min-h-0 flex-1 overflow-hidden px-1 pb-2">
-          <SidebarNav />
+          <SidebarNav
+            role={userRole}
+            onNavigate={() => setOpenedForPath(null)}
+          />
         </div>
       </aside>
     </>

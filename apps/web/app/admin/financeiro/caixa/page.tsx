@@ -111,11 +111,6 @@ export default function CaixaPage() {
     const method =
       status === "PENDING" ? null : (appointment.paymentMethod ?? null);
 
-    if (status === "PAID" && !method) {
-      toast.error("Selecione o método de pagamento antes de marcar como pago.");
-      return;
-    }
-
     setAppointmentOverrides((current) => ({
       ...current,
       [id]: {
@@ -302,12 +297,14 @@ export default function CaixaPage() {
     const now = new Date();
     const startOfToday = new Date(now);
     startOfToday.setHours(0, 0, 0, 0);
+    const businessDate = now.toLocaleDateString("en-CA");
 
     try {
       const res = await fetch("/api/admin/cash-closings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          businessDate,
           startsAt: startOfToday.toISOString(),
           endsAt: now.toISOString(),
         }),

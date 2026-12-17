@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   CalendarDays,
   ChevronLeft,
@@ -22,8 +24,18 @@ import {
 } from "recharts";
 
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { DEFAULT_CONFIG } from "@/components/horarios/contants";
+import { APPOINTMENT_STATUS_OPTIONS } from "@/constants/options/appointment-options";
 import { useAppointmentSummaries } from "@/hooks/useAppointments";
+import { mapUiStatusToApi } from "@/services/appointments.service";
 import type {
   AppointmentStatus,
   AppointmentSummary,
@@ -143,8 +155,12 @@ function getAppointmentTone(status: AppointmentStatus) {
     return "bg-emerald-500/15 border-emerald-600 text-emerald-950 dark:text-emerald-200";
   }
 
-  if (isCancelledStatus(status)) {
+  if (status === "CANCELLED") {
     return "bg-red-500/15 border-red-600 text-red-950 dark:text-red-200";
+  }
+
+  if (status === "NO_SHOW") {
+    return "bg-orange-500/15 border-orange-600 text-orange-950 dark:text-orange-200";
   }
 
   return "bg-primary/15 border-primary text-foreground";
@@ -206,6 +222,8 @@ export default function AgendaPage() {
     startOfDay(new Date()),
   );
   const [weekConfig, setWeekConfig] = useState<WeekConfig>(DEFAULT_CONFIG);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     async function loadSchedule() {
@@ -302,7 +320,6 @@ export default function AgendaPage() {
   const periodAppointments = useMemo(() => {
     return appointments
       .filter((a) => {
-        if (isCancelledStatus(a.status)) return false;
         if (period === "today") return isSameDay(a.startsAt, referenceDate);
         if (period === "week") return isSameWeek(a.startsAt, referenceDate);
         return isSameMonth(a.startsAt, referenceDate);
@@ -311,7 +328,7 @@ export default function AgendaPage() {
         (a, b) =>
           new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
       );
-  }, [appointments, period, referenceDate, weekConfig]);
+  }, [appointments, period, referenceDate]);
 
   const groupedListAppointments = useMemo(() => {
     const groups = new Map<
@@ -414,14 +431,14 @@ export default function AgendaPage() {
 
     const open = activeSchedules.length
       ? Math.min(
-          ...activeSchedules.map((schedule) => timeToMinutes(schedule.open)),
-        )
+        ...activeSchedules.map((schedule) => timeToMinutes(schedule.open)),
+      )
       : 8 * 60;
 
     const close = activeSchedules.length
       ? Math.max(
-          ...activeSchedules.map((schedule) => timeToMinutes(schedule.close)),
-        )
+        ...activeSchedules.map((schedule) => timeToMinutes(schedule.close)),
+      )
       : 18 * 60;
 
     const start = Math.floor(open / 60) * 60;
@@ -442,6 +459,37 @@ export default function AgendaPage() {
     setPeriod(nextPeriod);
     if (nextPeriod === "today") {
       setReferenceDate(startOfDay(new Date()));
+    }
+  }
+
+  async function handleStatusChange(
+    appointmentId: string,
+    nextStatus: AppointmentStatus,
+  ) {
+    try {
+      setUpdatingId(appointmentId);
+      const res = await fetch(`/api/admin/appointments/${appointmentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: mapUiStatusToApi(nextStatus) }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        toast.error(err?.error ?? "Erro ao atualizar status do agendamento.");
+        return;
+      }
+
+      toast.success(`Status atualizado para ${getAppointmentStatusLabel(nextStatus)}.`);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["appointment-summaries"] }),
+        queryClient.invalidateQueries({ queryKey: ["appointments"] }),
+        queryClient.invalidateQueries({ queryKey: ["financial-transactions"] }),
+      ]);
+    } catch {
+      toast.error("Erro de conexão ao atualizar status.");
+    } finally {
+      setUpdatingId(null);
     }
   }
 
@@ -553,11 +601,10 @@ export default function AgendaPage() {
             <button
               type="button"
               onClick={() => setActiveView("list")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${
-                activeView === "list"
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "list"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <List className="size-4" />
               Lista
@@ -566,11 +613,10 @@ export default function AgendaPage() {
             <button
               type="button"
               onClick={() => setActiveView("tracking")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${
-                activeView === "tracking"
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "tracking"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <Clock className="size-4" />
               Tracking
@@ -579,11 +625,10 @@ export default function AgendaPage() {
             <button
               type="button"
               onClick={() => setActiveView("calendar")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${
-                activeView === "calendar"
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "calendar"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <CalendarDays className="size-4" />
               Calendário
@@ -639,11 +684,10 @@ export default function AgendaPage() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectPeriod(item.id)}
-                  className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${
-                    period === item.id
+                  className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${period === item.id
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -663,23 +707,51 @@ export default function AgendaPage() {
                 {periodAppointments.map((apt) => (
                   <div
                     key={apt.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border p-3 sm:flex-row sm:items-center sm:justify-between"
+                    className={`flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between ${getAppointmentTone(
+                      apt.status,
+                    )}`}
                   >
-                    <div>
-                      <p className="font-medium">{apt.clientName}</p>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium">{apt.clientName}</p>
+                        <StatusBadge type="agendamento" status={apt.status} />
+                      </div>
                       <p className="text-xs text-muted-foreground">
                         {apt.serviceNames.join(", ")}
                       </p>
                     </div>
 
-                    <div className="text-left sm:text-right">
-                      <p className="text-sm font-medium">
-                        {formatTime(apt.startsAt)} - {formatTime(apt.endsAt)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {getAppointmentStatusLabel(apt.status)} •{" "}
-                        {apt.durationMinutes} min
-                      </p>
+                    <div className="flex flex-col gap-2 sm:items-end">
+                      <div className="text-left sm:text-right">
+                        <p className="text-sm font-medium">
+                          {formatTime(apt.startsAt)} - {formatTime(apt.endsAt)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {apt.durationMinutes} min
+                        </p>
+                      </div>
+
+                      <Select
+                        value={apt.status}
+                        disabled={updatingId === apt.id}
+                        onValueChange={(value) =>
+                          void handleStatusChange(
+                            apt.id,
+                            value as AppointmentStatus,
+                          )
+                        }
+                      >
+                        <SelectTrigger className="h-8 w-36 bg-background text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 ))}
@@ -701,23 +773,51 @@ export default function AgendaPage() {
                     {group.items.map((apt) => (
                       <div
                         key={apt.id}
-                        className="flex flex-col gap-2 rounded-xl border border-border p-3 sm:flex-row sm:items-center sm:justify-between"
+                        className={`flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between ${getAppointmentTone(
+                          apt.status,
+                        )}`}
                       >
-                        <div>
-                          <p className="font-medium">{apt.clientName}</p>
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-medium">{apt.clientName}</p>
+                            <StatusBadge type="agendamento" status={apt.status} />
+                          </div>
                           <p className="text-xs text-muted-foreground">
                             {apt.serviceNames.join(", ")}
                           </p>
                         </div>
 
-                        <div className="text-left sm:text-right">
-                          <p className="text-sm font-medium">
-                            {formatTime(apt.startsAt)} - {formatTime(apt.endsAt)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {getAppointmentStatusLabel(apt.status)} •{" "}
-                            {apt.durationMinutes} min
-                          </p>
+                        <div className="flex flex-col gap-2 sm:items-end">
+                          <div className="text-left sm:text-right">
+                            <p className="text-sm font-medium">
+                              {formatTime(apt.startsAt)} - {formatTime(apt.endsAt)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {apt.durationMinutes} min
+                            </p>
+                          </div>
+
+                          <Select
+                            value={apt.status}
+                            disabled={updatingId === apt.id}
+                            onValueChange={(value) =>
+                              void handleStatusChange(
+                                apt.id,
+                                value as AppointmentStatus,
+                              )
+                            }
+                          >
+                            <SelectTrigger className="h-8 w-36 bg-background text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
+                                <SelectItem key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                       </div>
                     ))}
@@ -752,9 +852,8 @@ export default function AgendaPage() {
                 return (
                   <div
                     key={date.toISOString()}
-                    className={`border-b border-r border-border p-2 text-center ${
-                      isCurrentDay ? "bg-primary/10 text-primary" : ""
-                    } ${closed ? "bg-muted/50 text-muted-foreground" : ""}`}
+                    className={`border-b border-r border-border p-2 text-center ${isCurrentDay ? "bg-primary/10 text-primary" : ""
+                      } ${closed ? "bg-muted/50 text-muted-foreground" : ""}`}
                   >
                     <p className="text-[11px] font-medium sm:text-xs">
                       {date.toLocaleDateString("pt-BR", { weekday: "short" })}
@@ -797,9 +896,8 @@ export default function AgendaPage() {
                   return (
                     <div
                       key={`timeline-${date.toISOString()}`}
-                      className={`relative mt-5 border-r border-border bg-card ${
-                        closed ? "bg-muted/60" : ""
-                      }`}
+                      className={`relative mt-5 border-r border-border bg-card ${closed ? "bg-muted/60" : ""
+                        }`}
                       style={{ height: timeline.height }}
                     >
                       {timeline.hours.map((minutes) => (
@@ -915,19 +1013,17 @@ export default function AgendaPage() {
                           setReferenceDate(startOfDay(cell.date));
                           setPeriod("today");
                         }}
-                        className={`flex min-h-24 cursor-pointer flex-col rounded-xl border p-2 text-left transition-colors hover:border-primary ${
-                          cell.inCurrentMonth
+                        className={`flex min-h-24 cursor-pointer flex-col rounded-xl border p-2 text-left transition-colors hover:border-primary ${cell.inCurrentMonth
                             ? "border-border bg-background/60"
                             : "border-border/50 bg-muted/30 opacity-50"
-                        } ${isCurrentDay ? "ring-2 ring-primary/50" : ""}`}
+                          } ${isCurrentDay ? "ring-2 ring-primary/50" : ""}`}
                       >
                         <div className="mb-1 flex items-center justify-between">
                           <span
-                            className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${
-                              isCurrentDay
+                            className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${isCurrentDay
                                 ? "bg-primary text-primary-foreground"
                                 : ""
-                            }`}
+                              }`}
                           >
                             {cell.date.getDate()}
                           </span>
@@ -968,11 +1064,10 @@ export default function AgendaPage() {
                   return (
                     <div
                       key={date.toISOString()}
-                      className={`flex min-h-48 flex-col rounded-xl border p-3 ${
-                        isCurrentDay
+                      className={`flex min-h-48 flex-col rounded-xl border p-3 ${isCurrentDay
                           ? "border-primary bg-primary/5"
                           : "border-border bg-background/50"
-                      }`}
+                        }`}
                     >
                       <div className="mb-2 border-b border-border pb-2 text-center">
                         <p className="text-xs font-medium capitalize text-muted-foreground">
@@ -981,9 +1076,8 @@ export default function AgendaPage() {
                           })}
                         </p>
                         <p
-                          className={`text-lg font-bold ${
-                            isCurrentDay ? "text-primary" : ""
-                          }`}
+                          className={`text-lg font-bold ${isCurrentDay ? "text-primary" : ""
+                            }`}
                         >
                           {date.getDate()}
                         </p>

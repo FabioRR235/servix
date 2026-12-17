@@ -1,4 +1,4 @@
-export type PaymentStatus = "PAID" | "PENDING";
+export type PaymentStatus = "PAID" | "PENDING" | "WAIVED";
 
 export type PaymentMethod =
   | "PIX"

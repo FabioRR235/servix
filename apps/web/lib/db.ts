@@ -49,11 +49,53 @@ function withBusinessWhere(
   where: Record<string, unknown> | undefined,
   businessId: string,
 ): Record<string, unknown> {
+  if (!where || Object.keys(where).length === 0) {
+    return { businessId };
+  }
+
+  if (where.businessId === undefined) {
+    return {
+      ...where,
+      businessId,
+    };
+  }
+
   return {
     AND: [
-      where ?? {},
+      where,
       { businessId },
     ],
+  };
+}
+
+/**
+ * Adds tenant isolation to Prisma WhereUniqueInput operations (update/delete/upsert)
+ * while preserving top-level unique fields (id, reviewToken, compound keys, etc.).
+ */
+function withBusinessUniqueWhere(
+  where: Record<string, unknown> | undefined,
+  businessId: string,
+): Record<string, unknown> {
+  if (!where) {
+    return { businessId };
+  }
+
+  if (where.businessId === undefined) {
+    return {
+      ...where,
+      businessId,
+    };
+  }
+
+  const existingAnd = Array.isArray(where.AND)
+    ? where.AND
+    : where.AND
+      ? [where.AND]
+      : [];
+
+  return {
+    ...where,
+    AND: [...existingAnd, { businessId }],
   };
 }
 
@@ -178,12 +220,21 @@ function executeScopedOperation(params: {
     case "aggregate":
     case "groupBy":
     case "updateMany":
-    case "deleteMany":
+    case "deleteMany": {
+      return query({
+        ...typedArgs,
+        where: withBusinessWhere(
+          typedArgs.where as Record<string, unknown> | undefined,
+          businessId,
+        ),
+      });
+    }
+
     case "update":
     case "delete": {
       return query({
         ...typedArgs,
-        where: withBusinessWhere(
+        where: withBusinessUniqueWhere(
           typedArgs.where as Record<string, unknown> | undefined,
           businessId,
         ),
@@ -229,7 +280,7 @@ function executeScopedOperation(params: {
 
       return query({
         ...typedArgs,
-        where: withBusinessWhere(
+        where: withBusinessUniqueWhere(
           typedArgs.where as Record<string, unknown> | undefined,
           businessId,
         ),
