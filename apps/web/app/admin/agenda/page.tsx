@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -414,14 +414,14 @@ export default function AgendaPage() {
 
     const open = activeSchedules.length
       ? Math.min(
-          ...activeSchedules.map((schedule) => timeToMinutes(schedule.open)),
-        )
+        ...activeSchedules.map((schedule) => timeToMinutes(schedule.open)),
+      )
       : 8 * 60;
 
     const close = activeSchedules.length
       ? Math.max(
-          ...activeSchedules.map((schedule) => timeToMinutes(schedule.close)),
-        )
+        ...activeSchedules.map((schedule) => timeToMinutes(schedule.close)),
+      )
       : 18 * 60;
 
     const start = Math.floor(open / 60) * 60;
@@ -553,11 +553,10 @@ export default function AgendaPage() {
             <button
               type="button"
               onClick={() => setActiveView("list")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${
-                activeView === "list"
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "list"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <List className="size-4" />
               Lista
@@ -566,11 +565,10 @@ export default function AgendaPage() {
             <button
               type="button"
               onClick={() => setActiveView("tracking")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${
-                activeView === "tracking"
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "tracking"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <Clock className="size-4" />
               Tracking
@@ -579,11 +577,10 @@ export default function AgendaPage() {
             <button
               type="button"
               onClick={() => setActiveView("calendar")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${
-                activeView === "calendar"
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "calendar"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <CalendarDays className="size-4" />
               Calendário
@@ -639,11 +636,10 @@ export default function AgendaPage() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectPeriod(item.id)}
-                  className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${
-                    period === item.id
+                  className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${period === item.id
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -752,9 +748,8 @@ export default function AgendaPage() {
                 return (
                   <div
                     key={date.toISOString()}
-                    className={`border-b border-r border-border p-2 text-center ${
-                      isCurrentDay ? "bg-primary/10 text-primary" : ""
-                    } ${closed ? "bg-muted/50 text-muted-foreground" : ""}`}
+                    className={`border-b border-r border-border p-2 text-center ${isCurrentDay ? "bg-primary/10 text-primary" : ""
+                      } ${closed ? "bg-muted/50 text-muted-foreground" : ""}`}
                   >
                     <p className="text-[11px] font-medium sm:text-xs">
                       {date.toLocaleDateString("pt-BR", { weekday: "short" })}
@@ -797,9 +792,8 @@ export default function AgendaPage() {
                   return (
                     <div
                       key={`timeline-${date.toISOString()}`}
-                      className={`relative mt-5 border-r border-border bg-card ${
-                        closed ? "bg-muted/60" : ""
-                      }`}
+                      className={`relative mt-5 border-r border-border bg-card ${closed ? "bg-muted/60" : ""
+                        }`}
                       style={{ height: timeline.height }}
                     >
                       {timeline.hours.map((minutes) => (
@@ -915,19 +909,17 @@ export default function AgendaPage() {
                           setReferenceDate(startOfDay(cell.date));
                           setPeriod("today");
                         }}
-                        className={`flex min-h-24 cursor-pointer flex-col rounded-xl border p-2 text-left transition-colors hover:border-primary ${
-                          cell.inCurrentMonth
+                        className={`flex min-h-24 cursor-pointer flex-col rounded-xl border p-2 text-left transition-colors hover:border-primary ${cell.inCurrentMonth
                             ? "border-border bg-background/60"
                             : "border-border/50 bg-muted/30 opacity-50"
-                        } ${isCurrentDay ? "ring-2 ring-primary/50" : ""}`}
+                          } ${isCurrentDay ? "ring-2 ring-primary/50" : ""}`}
                       >
                         <div className="mb-1 flex items-center justify-between">
                           <span
-                            className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${
-                              isCurrentDay
+                            className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${isCurrentDay
                                 ? "bg-primary text-primary-foreground"
                                 : ""
-                            }`}
+                              }`}
                           >
                             {cell.date.getDate()}
                           </span>
@@ -968,11 +960,10 @@ export default function AgendaPage() {
                   return (
                     <div
                       key={date.toISOString()}
-                      className={`flex min-h-48 flex-col rounded-xl border p-3 ${
-                        isCurrentDay
+                      className={`flex min-h-48 flex-col rounded-xl border p-3 ${isCurrentDay
                           ? "border-primary bg-primary/5"
                           : "border-border bg-background/50"
-                      }`}
+                        }`}
                     >
                       <div className="mb-2 border-b border-border pb-2 text-center">
                         <p className="text-xs font-medium capitalize text-muted-foreground">
@@ -981,9 +972,8 @@ export default function AgendaPage() {
                           })}
                         </p>
                         <p
-                          className={`text-lg font-bold ${
-                            isCurrentDay ? "text-primary" : ""
-                          }`}
+                          className={`text-lg font-bold ${isCurrentDay ? "text-primary" : ""
+                            }`}
                         >
                           {date.getDate()}
                         </p>

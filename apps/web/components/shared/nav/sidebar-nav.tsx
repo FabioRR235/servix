@@ -7,7 +7,13 @@ import type { SessionRole } from "@/auth";
 import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES } from "@/constants/routes/admin";
 
-export function SidebarNav({ role = "ADMIN" }: { role?: SessionRole }) {
+export function SidebarNav({
+  role = "ADMIN",
+  onNavigate,
+}: {
+  role?: SessionRole;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const visibleRoutes = ADMIN_ROUTES.filter(
     (route) => !route.roles || route.roles.includes(role),
@@ -22,6 +28,7 @@ export function SidebarNav({ role = "ADMIN" }: { role?: SessionRole }) {
           <Link
             key={href}
             href={href}
+            onClick={() => onNavigate?.()}
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2.5 text-md font-medium transition-colors",
               active
