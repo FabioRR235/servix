@@ -305,7 +305,9 @@ export default function PublicBookingPage() {
       }
 
       toast.success("Agendamento confirmado!");
-      router.push(`/agendar/confirmacao?token=${data.reviewToken ?? ""}`);
+      router.push(
+        `/b/${slug}/agendar/confirmacao?token=${encodeURIComponent(data.manageToken ?? "")}`,
+      );
     } catch {
       toast.error("Erro ao enviar agendamento.");
     } finally {

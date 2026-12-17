@@ -4,6 +4,7 @@ import { rawDb } from "@/lib/db";
 import { enqueueEmail } from "@/lib/mail";
 import { toMoneyNumber } from "@/lib/money";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { resolveLogoUrl } from "@/lib/storage";
 
 type Params = {
   params: Promise<{ slug: string }>;
@@ -29,7 +30,7 @@ export async function GET(req: Request, { params }: Params) {
       business: { slug, isActive: true },
     },
     include: {
-      business: { select: { name: true, slug: true, timezone: true } },
+      business: { select: { name: true, slug: true, timezone: true, logoKey: true } },
       member: { select: { user: { select: { name: true } } } },
       client: { select: { name: true } },
       services: true,
@@ -50,6 +51,7 @@ export async function GET(req: Request, { params }: Params) {
     status: appointment.status,
     businessName: appointment.business.name,
     businessSlug: appointment.business.slug,
+    businessLogoUrl: resolveLogoUrl(appointment.business.logoKey),
     timezone: appointment.business.timezone,
     professionalName: appointment.member.user.name,
     clientName: appointment.client.name,
