@@ -4,8 +4,8 @@ export async function verifyTurnstileToken(
 ): Promise<boolean> {
   const secret = process.env.CAPTCHA_SECRET;
   if (!secret) {
-    // Allow local/test runs when Turnstile is not configured
-    return process.env.NODE_ENV !== "production";
+    // Allow requests when Turnstile is not configured
+    return true;
   }
 
   if (!token) {

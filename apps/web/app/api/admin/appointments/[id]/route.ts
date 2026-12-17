@@ -56,16 +56,6 @@ export async function PATCH(req: Request, { params }: Params) {
     // Never overwrite PAID back to PENDING accidentally
     if (parsed.data.paymentStatus !== undefined) {
       if (!(existing.paymentStatus === "PAID" && parsed.data.paymentStatus === "PENDING")) {
-        if (
-          parsed.data.paymentStatus === "PAID" &&
-          !parsed.data.paymentMethod &&
-          !existing.paymentMethod
-        ) {
-          return NextResponse.json(
-            { error: "Informe o método de pagamento ao marcar como pago." },
-            { status: 400 },
-          );
-        }
         data.paymentStatus = parsed.data.paymentStatus;
         if (parsed.data.paymentStatus === "PAID") {
           data.receivedByMemberId = session.memberId;

@@ -2,13 +2,8 @@ export function getAppBaseUrl(): string {
   const raw =
     process.env.APP_URL ||
     process.env.AUTH_URL ||
-    process.env.NEXT_PUBLIC_APP_URL;
-
-  if (!raw) {
-    throw new Error(
-      "APP_URL, AUTH_URL ou NEXT_PUBLIC_APP_URL precisa estar configurada."
-    );
-  }
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "http://localhost:3000";
 
   return raw.replace(/\/+$/, "");
 }

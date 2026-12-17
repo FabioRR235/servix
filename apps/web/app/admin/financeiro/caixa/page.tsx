@@ -111,11 +111,6 @@ export default function CaixaPage() {
     const method =
       status === "PENDING" ? null : (appointment.paymentMethod ?? null);
 
-    if (status === "PAID" && !method) {
-      toast.error("Selecione o método de pagamento antes de marcar como pago.");
-      return;
-    }
-
     setAppointmentOverrides((current) => ({
       ...current,
       [id]: {
