@@ -91,6 +91,21 @@ export async function resolveGoogleTeamUser(
   }
 
   if (!existingAccount) {
+    const existingProviderAccount = await rawDb.authAccount.findFirst({
+      where: {
+        userId: user.id,
+        provider: "google",
+      },
+      select: { id: true, providerAccountId: true },
+    });
+
+    if (
+      existingProviderAccount &&
+      existingProviderAccount.providerAccountId !== input.providerAccountId
+    ) {
+      return { ok: false, reason: "USER_NOT_ELIGIBLE" };
+    }
+
     await rawDb.authAccount.upsert({
       where: {
         provider_providerAccountId: {
