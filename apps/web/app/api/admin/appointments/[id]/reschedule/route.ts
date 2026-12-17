@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handleSessionError, requireSession } from "@/lib/auth-session";
+import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
 import { calcularHorarios } from "@/lib/availability";
 import { rawDb, scopedDb } from "@/lib/db";
 import { enqueueEmail } from "@/lib/mail";
@@ -17,6 +17,7 @@ export async function PATCH(
 ) {
   try {
     const session = await requireSession();
+    await requireNoPendingCashClosing(session);
     if (!can(session.role, "update", "appointments")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }
