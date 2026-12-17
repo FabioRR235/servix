@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Palette, Upload, Save } from "lucide-react";
+import Link from "next/link";
+import { Palette, Upload, Save, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAccessibleForeground, isValidHexColor } from "@/lib/theme";
+import { buildPublicBookingUrl } from "@/lib/public-links";
 
 export default function ConfiguracoesPage() {
   const router = useRouter();
@@ -113,7 +115,19 @@ export default function ConfiguracoesPage() {
       <div>
         <h1 className="text-2xl font-bold">Configurações e Marca</h1>
         <p className="text-sm text-muted-foreground">
-          Link público: <code>/b/{slug}/agendar</code>
+          Link público:{" "}
+          {slug ? (
+            <Link
+              href={buildPublicBookingUrl(slug)}
+              target="_blank"
+              className="inline-flex items-center gap-1 text-primary hover:underline"
+            >
+              {buildPublicBookingUrl(slug)}
+              <ExternalLink className="size-3" />
+            </Link>
+          ) : (
+            <code>/b/...</code>
+          )}
         </p>
       </div>
 
