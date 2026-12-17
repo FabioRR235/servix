@@ -54,7 +54,11 @@ export const updateScheduleSchema = z.object({
 });
 
 export const createCashClosingSchema = z.object({
-  startsAt: z.string().datetime(),
-  endsAt: z.string().datetime(),
+  businessDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
+    .optional(),
+  startsAt: z.string().datetime().optional(),
+  endsAt: z.string().datetime().optional(),
   notes: z.string().max(500).optional(),
 });

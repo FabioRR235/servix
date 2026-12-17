@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { handleSessionError, requireSession } from "@/lib/auth-session";
+import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
 import { scopedDb } from "@/lib/db";
 import { loadBusinessEntitlements, requireActiveBusiness } from "@/lib/entitlements";
 import { enqueueEmail } from "@/lib/mail";
@@ -14,6 +14,7 @@ type Params = {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const session = await requireSession();
+    await requireNoPendingCashClosing(session);
     const { id } = await params;
 
     const entitlements = await loadBusinessEntitlements(session.business);

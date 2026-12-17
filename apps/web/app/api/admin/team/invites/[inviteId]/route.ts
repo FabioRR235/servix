@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { handleSessionError, requireSession } from "@/lib/auth-session";
+import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
 import { scopedDb } from "@/lib/db";
 import { loadBusinessEntitlements, requireActiveBusiness } from "@/lib/entitlements";
 import { enqueueEmail } from "@/lib/mail";
@@ -13,6 +13,7 @@ type Params = {
 export async function POST(_req: Request, { params }: Params) {
   try {
     const session = await requireSession();
+    await requireNoPendingCashClosing(session);
     if (!can(session.role, "create", "team")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }
@@ -67,6 +68,7 @@ export async function POST(_req: Request, { params }: Params) {
 export async function DELETE(_req: Request, { params }: Params) {
   try {
     const session = await requireSession();
+    await requireNoPendingCashClosing(session);
     if (!can(session.role, "delete", "team")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }

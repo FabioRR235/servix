@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth, type SessionRole } from "@/auth";
+import { getPendingCashClosingsForBusiness } from "@/lib/cash-closing";
 import { rawDb } from "@/lib/db";
 
 export type AuthenticatedSession = {
@@ -14,6 +15,7 @@ export type AuthenticatedSession = {
   canViewAllAppointments: boolean;
   business: {
     id: string;
+    timezone: string;
     plan: string;
     planId: string | null;
     subscriptionStatus: string;
@@ -62,6 +64,7 @@ export async function requireSession(
           id: true,
           slug: true,
           name: true,
+          timezone: true,
           plan: true,
           planId: true,
           subscriptionStatus: true,
@@ -94,6 +97,7 @@ export async function requireSession(
     canViewAllAppointments: member.canViewAllAppointments,
     business: {
       id: member.business.id,
+      timezone: member.business.timezone,
       plan: member.business.plan,
       planId: member.business.planId,
       subscriptionStatus: member.business.subscriptionStatus,
@@ -102,6 +106,21 @@ export async function requireSession(
       cancelAtPeriodEnd: member.business.cancelAtPeriodEnd,
     },
   };
+}
+
+export async function requireNoPendingCashClosing(
+  session: AuthenticatedSession,
+): Promise<void> {
+  const pending = await getPendingCashClosingsForBusiness(
+    session.businessId,
+    session.business.timezone,
+  );
+  if (pending.length > 0) {
+    throw new SessionError(
+      "Existe fechamento de caixa pendente. Regularize antes de continuar.",
+      423,
+    );
+  }
 }
 
 export async function requireSuperAdmin() {
