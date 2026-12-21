@@ -115,11 +115,19 @@ export default function MeuPlanoPage() {
       </div>
 
       <div className="rounded-lg border p-4 space-y-2 text-sm">
-        <p><strong>Profissionais permitidos:</strong> {data.entitlements.maxProfessionals}</p>
-        <p><strong>Agendamentos/mês:</strong> {data.entitlements.maxMonthlyAppointments}</p>
-        <p><strong>Equipe:</strong> {data.entitlements.allowTeam ? "Liberado" : "Bloqueado"}</p>
-        <p><strong>Financeiro e Caixa:</strong> {data.entitlements.allowFinancial ? "Liberado" : "Bloqueado"}</p>
-        <p><strong>Tema e Logo:</strong> {data.entitlements.allowCustomTheme ? "Liberado" : "Bloqueado"}</p>
+        <p><strong>Status da assinatura:</strong> {data.business.subscriptionStatus}</p>
+        {data.business.trialEndsAt && (
+          <p>
+            <strong>Fim do período de teste:</strong>{" "}
+            {new Intl.DateTimeFormat("pt-BR").format(new Date(data.business.trialEndsAt))}
+          </p>
+        )}
+        {data.business.currentPeriodEnd && (
+          <p>
+            <strong>Renovação / Vencimento:</strong>{" "}
+            {new Intl.DateTimeFormat("pt-BR").format(new Date(data.business.currentPeriodEnd))}
+          </p>
+        )}
 
         {data.business.subscriptionStatus === "ACTIVE" && !data.business.cancelAtPeriodEnd && (
           <div className="pt-2">
@@ -130,27 +138,29 @@ export default function MeuPlanoPage() {
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         {data.plans.map((plan) => (
           <div key={plan.id} className="rounded-lg border p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">{plan.name}</h2>
               <span className="font-bold">
-                R$ {(plan.priceCents / 100).toFixed(2).replace(".", ",")}
+                {plan.priceCents > 0
+                  ? `R$ ${(plan.priceCents / 100).toFixed(2).replace(".", ",")}/mês`
+                  : "Grátis"}
               </span>
             </div>
-            <ul className="text-sm text-muted-foreground space-y-1">
-              <li>Até {plan.limits.maxProfessionals} profissionais</li>
-              <li>Até {plan.limits.maxMonthlyAppointments} agendamentos/mês</li>
-              <li>{plan.limits.allowFinancial ? "Com financeiro e caixa" : "Sem financeiro"}</li>
-            </ul>
+            <p className="text-sm text-muted-foreground">
+              {plan.priceCents > 0
+                ? "Assinatura mensal recorrente via Mercado Pago."
+                : "Plano básico sem cobrança mensal."}
+            </p>
             {plan.priceCents > 0 && (
               <Button
                 className="w-full"
                 onClick={() => handleSubscribe(plan.id)}
                 disabled={busy}
               >
-                Assinar {plan.name}
+                {busy ? "Redirecionando..." : `Assinar ${plan.name}`}
               </Button>
             )}
           </div>
