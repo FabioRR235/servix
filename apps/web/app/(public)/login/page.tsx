@@ -70,25 +70,28 @@ export default function LoginPage() {
         return;
       }
 
-      const user = JSON.parse(localStorage.getItem("user") || "null");
+      const result = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password: senha,
+        redirect: false,
+      });
 
-      if (!user || user.email !== email) {
-        toast.error("Usuário não encontrado");
-        return;
-      }
-
-      if (user.senha !== senha) {
-        setErrors((prev) => ({
-          ...prev,
-          senha: "Senha incorreta",
-        }));
-
-        toast.error("Senha inválida");
+      if (result?.error) {
+        if (result.code === "EMAIL_NOT_VERIFIED") {
+          toast.error("Confirme seu e-mail antes de entrar.");
+        } else {
+          setErrors((prev) => ({
+            ...prev,
+            senha: "E-mail ou senha inválidos",
+          }));
+          toast.error("E-mail ou senha inválidos.");
+        }
         return;
       }
 
       toast.success("Login realizado!");
       router.push("/agendar");
+      router.refresh();
     } finally {
       setLoading(false);
     }

@@ -86,7 +86,20 @@ export async function POST(req: Request) {
     } else if (topic.includes("payment")) {
       const payment = await getMpAuthorizedPayment(dataId);
       businessId = payment.external_reference ?? null;
-      if (businessId && (payment.status === "rejected" || payment.status === "cancelled")) {
+      if (businessId && payment.status === "approved") {
+        await rawDb.business.update({
+          where: { id: businessId },
+          data: {
+            subscriptionStatus: "ACTIVE",
+            gracePeriodEndsAt: null,
+            cancelAtPeriodEnd: false,
+            currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60_000),
+          },
+        });
+      } else if (
+        businessId &&
+        (payment.status === "rejected" || payment.status === "cancelled")
+      ) {
         const graceEnds = new Date(Date.now() + 5 * 24 * 60 * 60_000);
         const biz = await rawDb.business.update({
           where: { id: businessId },

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
 import { scopedDb } from "@/lib/db";
+import { requireActiveBusinessById } from "@/lib/entitlements";
 import { toMoneyNumber } from "@/lib/money";
 import { can } from "@/lib/rbac";
 import { serviceSchema } from "@/lib/validations/service";
@@ -12,6 +13,7 @@ type Params = {
 export async function PUT(req: Request, { params }: Params) {
   try {
     const session = await requireSession();
+    await requireActiveBusinessById(session.businessId);
     await requireNoPendingCashClosing(session);
     if (!can(session.role, "update", "services")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
@@ -52,6 +54,7 @@ export async function PUT(req: Request, { params }: Params) {
 export async function DELETE(_req: Request, { params }: Params) {
   try {
     const session = await requireSession();
+    await requireActiveBusinessById(session.businessId);
     await requireNoPendingCashClosing(session);
     if (!can(session.role, "delete", "services")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });

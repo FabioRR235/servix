@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -36,21 +36,6 @@ export default function BusinessClientLoginPage() {
   const callbackUrl = searchParams.get("callbackUrl") || `/b/${slug}/agendar`;
   const setCliente = useAuthStore((s) => s.setCliente);
 
-  useEffect(() => {
-    const existingUser = localStorage.getItem("user");
-
-    if (!existingUser) {
-      const defaultUser = {
-        nome: "Fábio",
-        email: "fabio@gmail.com",
-        telefone: "(11) 99999-9999",
-        senha: "123456",
-      };
-
-      localStorage.setItem("user", JSON.stringify(defaultUser));
-    }
-  }, []);
-
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -78,30 +63,33 @@ export default function BusinessClientLoginPage() {
         return;
       }
 
-      const user = JSON.parse(localStorage.getItem("user") || "null");
+      const result = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password: senha,
+        redirect: false,
+      });
 
-      if (!user || user.email !== email) {
-        toast.error("Usuário não encontrado");
-        return;
-      }
-
-      if (user.senha !== senha) {
-        setErrors((prev) => ({
-          ...prev,
-          senha: "Senha incorreta",
-        }));
-
-        toast.error("Senha inválida");
+      if (result?.error) {
+        if (result.code === "EMAIL_NOT_VERIFIED") {
+          toast.error("Confirme seu e-mail antes de entrar.");
+        } else {
+          setErrors((prev) => ({
+            ...prev,
+            senha: "E-mail ou senha inválidos",
+          }));
+          toast.error("E-mail ou senha inválidos.");
+        }
         return;
       }
 
       setCliente({
-        nome: user.nome || "Cliente",
-        telefone: user.telefone || "(11) 99999-9999",
-        email: user.email,
+        nome: email.split("@")[0] || "Cliente",
+        telefone: "",
+        email: email.trim().toLowerCase(),
       });
       toast.success("Login realizado!");
-      router.push(`/b/${slug}/agendar`);
+      router.push(callbackUrl);
+      router.refresh();
     } finally {
       setLoading(false);
     }

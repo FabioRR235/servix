@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
+import { BottomNav } from "@/components/shared/nav/bottom-nav";
 import { Button } from "@/components/ui/button";
 
 type ManagedAppointment = {
@@ -90,35 +91,42 @@ export default function ManageAppointmentPage() {
   }).format(new Date(data.startsAt));
 
   return (
-    <div className="mx-auto max-w-md space-y-4 p-6">
-      <h1 className="text-xl font-bold">{data.businessName}</h1>
-      <div className="rounded-lg border p-4 space-y-2 text-sm">
-        <p><strong>Cliente:</strong> {data.clientName}</p>
-        <p><strong>Profissional:</strong> {data.professionalName}</p>
-        <p><strong>Horário:</strong> {formattedDate}</p>
-        <p><strong>Status:</strong> {data.status}</p>
-        <div>
-          <strong>Serviços:</strong>
-          <ul className="mt-1 list-disc pl-5">
-            {data.services.map((s, idx) => (
-              <li key={idx}>
-                {s.name} ({s.durationMinutes} min)
-              </li>
-            ))}
-          </ul>
+    <>
+      <div className="mx-auto max-w-md space-y-4 p-6 pb-28">
+        <h1 className="text-xl font-bold">{data.businessName}</h1>
+        <div className="rounded-lg border p-4 space-y-2 text-sm">
+          <p><strong>Cliente:</strong> {data.clientName}</p>
+          <p><strong>Profissional:</strong> {data.professionalName}</p>
+          <p><strong>Horário:</strong> {formattedDate}</p>
+          <p><strong>Status:</strong> {data.status}</p>
+          <div>
+            <strong>Serviços:</strong>
+            <ul className="mt-1 list-disc pl-5">
+              {data.services.map((s, idx) => (
+                <li key={idx}>
+                  {s.name} ({s.durationMinutes} min)
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
+
+        {data.status !== "CANCELED" && data.status !== "COMPLETED" && (
+          <Button
+            variant="destructive"
+            className="w-full"
+            onClick={handleCancel}
+            disabled={canceling}
+          >
+            {canceling ? "Cancelando..." : "Cancelar agendamento"}
+          </Button>
+        )}
       </div>
 
-      {data.status !== "CANCELED" && data.status !== "COMPLETED" && (
-        <Button
-          variant="destructive"
-          className="w-full"
-          onClick={handleCancel}
-          disabled={canceling}
-        >
-          {canceling ? "Cancelando..." : "Cancelar agendamento"}
-        </Button>
-      )}
-    </div>
+      <BottomNav
+        basePath={`/b/${params.slug}`}
+        businessName={data.businessName}
+      />
+    </>
   );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
 import { rawDb, scopedDb } from "@/lib/db";
+import { requireActiveBusinessById } from "@/lib/entitlements";
 import { can } from "@/lib/rbac";
 
 const updateMemberSchema = z.object({
@@ -18,6 +19,7 @@ type Params = {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const session = await requireSession();
+    await requireActiveBusinessById(session.businessId);
     await requireNoPendingCashClosing(session);
     if (!can(session.role, "update", "team")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
