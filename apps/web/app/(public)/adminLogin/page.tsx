@@ -257,7 +257,7 @@ export default function AdminLoginPage() {
             <Button
               type="button"
               variant="outline"
-              className="w-full h-11"
+              className="w-full h-11 bg-white text-gray-900 border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer"
               disabled={loading || googleLoading}
               onClick={async () => {
                 setGoogleLoading(true);
@@ -309,13 +309,6 @@ export default function AdminLoginPage() {
                 className="text-sm text-primary hover:underline"
               >
                 Cadastrar meu negócio
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push("/login")}
-                className="text-sm text-primary hover:underline"
-              >
-                Sou cliente
               </button>
             </div>
           </form>
