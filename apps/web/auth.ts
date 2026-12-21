@@ -109,9 +109,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const membership = user.memberships[0];
-        if (!membership && !user.isSuperAdmin) {
-          return null;
-        }
 
         return {
           id: user.id,
@@ -121,7 +118,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           businessId: membership?.business.id ?? "",
           businessSlug: membership?.business.slug ?? "",
           businessName: membership?.business.name ?? "Servix",
-          role: membership?.role ?? "ADMIN",
+          role: membership?.role ?? (user.isSuperAdmin ? "ADMIN" : "CLIENT"),
           isSuperAdmin: user.isSuperAdmin,
         };
       },

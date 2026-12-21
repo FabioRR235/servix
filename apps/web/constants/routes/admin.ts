@@ -8,6 +8,7 @@ import {
   Settings,
   UserPlus,
   UserCog,
+  CreditCard,
 } from "lucide-react";
 
 import { AppRoute } from "./types";
@@ -51,6 +52,12 @@ export const ADMIN_ROUTES: AppRoute[] = [
     label: "Faturamento",
     href: "/admin/financeiro/faturamento",
     icon: Wallet,
+    roles: ["ADMIN"],
+  },
+  {
+    label: "Plano e Assinatura",
+    href: "/admin/plano",
+    icon: CreditCard,
     roles: ["ADMIN"],
   },
   {

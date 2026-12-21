@@ -218,12 +218,71 @@ async function main() {
     },
   });
 
+  const defaultPlans = [
+    {
+      code: "FREE",
+      name: "Grátis",
+      priceCents: 0,
+      limits: {
+        maxProfessionals: 1,
+        maxMonthlyAppointments: 30,
+        allowTeam: false,
+        allowFinancial: false,
+        allowCustomTheme: false,
+      },
+    },
+    {
+      code: "PRO",
+      name: "Profissional",
+      priceCents: 4990,
+      limits: {
+        maxProfessionals: 3,
+        maxMonthlyAppointments: 500,
+        allowTeam: true,
+        allowFinancial: true,
+        allowCustomTheme: true,
+      },
+    },
+    {
+      code: "TEAM",
+      name: "Equipe",
+      priceCents: 9990,
+      limits: {
+        maxProfessionals: 10,
+        maxMonthlyAppointments: 2000,
+        allowTeam: true,
+        allowFinancial: true,
+        allowCustomTheme: true,
+      },
+    },
+  ];
+
+  for (const plan of defaultPlans) {
+    await rawDb.plan.upsert({
+      where: { code: plan.code },
+      update: {
+        name: plan.name,
+        priceCents: plan.priceCents,
+        limits: plan.limits,
+        isActive: true,
+      },
+      create: {
+        code: plan.code,
+        name: plan.name,
+        priceCents: plan.priceCents,
+        limits: plan.limits,
+        isActive: true,
+      },
+    });
+  }
+
   console.log("Seed concluído:", {
     superAdmin: superAdminEmail,
     businessA: businessA.slug,
     memberA: memberA.id,
     serviceA: serviceA.id,
     businessB: businessB.slug,
+    plans: defaultPlans.map((p) => p.code),
   });
 }
 

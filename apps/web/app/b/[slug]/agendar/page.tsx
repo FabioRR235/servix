@@ -380,8 +380,12 @@ export default function PublicBookingPage() {
         return;
       }
 
-      toast.success("Agendamento confirmado!");
-      router.push(`/agendar/confirmacao?token=${data.reviewToken ?? ""}`);
+      toast.success("Agendamento realizado!");
+      router.push(
+        data.manageToken
+          ? `/b/${slug}/agendamento/${data.manageToken}`
+          : `/b/${slug}/agendar`,
+      );
     } catch {
       toast.error("Erro ao enviar agendamento.");
     } finally {

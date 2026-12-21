@@ -10,31 +10,45 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  const { results } = await searchMpPreapprovals(0, 50);
+  const PAGE_SIZE = 50;
+  const MAX_PAGES = 100;
+  let offset = 0;
   let reconciled = 0;
 
-  for (const preapproval of results ?? []) {
-    if (!preapproval.external_reference) continue;
-    const statusMap: Record<string, "ACTIVE" | "CANCELED" | "SUSPENDED" | undefined> = {
-      authorized: "ACTIVE",
-      cancelled: "CANCELED",
-      paused: "SUSPENDED",
-    };
-    const mappedStatus = statusMap[preapproval.status];
-    if (!mappedStatus) continue;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { results } = await searchMpPreapprovals(offset, PAGE_SIZE);
+    const items = results ?? [];
+    if (items.length === 0) break;
 
-    await rawDb.business
-      .update({
-        where: { id: preapproval.external_reference },
-        data: {
-          subscriptionStatus: mappedStatus,
-          ...(preapproval.next_payment_date
-            ? { currentPeriodEnd: new Date(preapproval.next_payment_date) }
-            : {}),
-        },
-      })
-      .catch(() => null);
-    reconciled += 1;
+    for (const preapproval of items) {
+      if (!preapproval.external_reference) continue;
+      const statusMap: Record<string, "ACTIVE" | "CANCELED" | "SUSPENDED" | undefined> = {
+        authorized: "ACTIVE",
+        cancelled: "CANCELED",
+        paused: "SUSPENDED",
+      };
+      const mappedStatus = statusMap[preapproval.status];
+      if (!mappedStatus) continue;
+
+      await rawDb.business
+        .update({
+          where: { id: preapproval.external_reference },
+          data: {
+            subscriptionStatus: mappedStatus,
+            ...(mappedStatus === "ACTIVE"
+              ? { gracePeriodEndsAt: null, cancelAtPeriodEnd: false }
+              : {}),
+            ...(preapproval.next_payment_date
+              ? { currentPeriodEnd: new Date(preapproval.next_payment_date) }
+              : {}),
+          },
+        })
+        .catch(() => null);
+      reconciled += 1;
+    }
+
+    if (items.length < PAGE_SIZE) break;
+    offset += PAGE_SIZE;
   }
 
   return NextResponse.json({ reconciled });
