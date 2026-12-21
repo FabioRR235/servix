@@ -216,7 +216,7 @@ export default function BusinessClientLoginPage() {
             <Button
               type="button"
               variant="outline"
-              className="w-full h-11 cursor-pointer"
+              className="w-full h-11 bg-white text-gray-900 border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer"
               onClick={() => signIn("google", { callbackUrl })}
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
