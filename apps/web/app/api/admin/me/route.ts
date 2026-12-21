@@ -103,6 +103,12 @@ export async function PATCH(req: Request) {
     }
 
     if (newPassword !== undefined) {
+      if (!currentUser.passwordHash) {
+        return NextResponse.json(
+          { error: "Esta conta usa login Google e não possui senha atual." },
+          { status: 400 },
+        );
+      }
       if (!currentPassword) {
         return NextResponse.json(
           { error: "Informe a senha atual para definir uma nova senha." },
