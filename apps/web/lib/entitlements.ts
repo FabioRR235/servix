@@ -179,6 +179,28 @@ export function requireActiveBusiness(
   }
 }
 
+export async function requireActiveBusinessById(businessId: string) {
+  const business = await rawDb.business.findUnique({
+    where: { id: businessId },
+    select: {
+      id: true,
+      isActive: true,
+      plan: true,
+      planId: true,
+      subscriptionStatus: true,
+      trialEndsAt: true,
+      currentPeriodEnd: true,
+      cancelAtPeriodEnd: true,
+    },
+  });
+  if (!business) {
+    throw new SessionError("Negócio não encontrado", 404);
+  }
+  const entitlements = await loadBusinessEntitlements(business);
+  requireActiveBusiness(entitlements);
+  return entitlements;
+}
+
 export async function assertMonthlyAppointmentQuota(
   businessId: string,
   entitlements: Entitlements,

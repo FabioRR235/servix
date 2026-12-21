@@ -10,10 +10,10 @@ test("buildPublicBookingUrl uses APP_URL with AUTH_URL fallback", () => {
   try {
     process.env.APP_URL = "https://servix.app/";
     process.env.AUTH_URL = "https://auth.servix.app";
-    assert.equal(buildPublicBookingUrl("studio-maria"), "https://servix.app/b/studio-maria");
+    assert.equal(buildPublicBookingUrl("studio-maria"), "https://servix.app/b/studio-maria/login");
 
     delete process.env.APP_URL;
-    assert.equal(buildPublicBookingUrl("/studio-maria"), "https://auth.servix.app/b/studio-maria");
+    assert.equal(buildPublicBookingUrl("/studio-maria"), "https://auth.servix.app/b/studio-maria/login");
   } finally {
     if (prevApp !== undefined) process.env.APP_URL = prevApp;
     else delete process.env.APP_URL;

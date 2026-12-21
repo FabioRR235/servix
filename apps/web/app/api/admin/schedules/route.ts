@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
 import { rawDb, scopedDb, withSerializableRetry } from "@/lib/db";
+import { requireActiveBusinessById } from "@/lib/entitlements";
 import { enqueueEmail } from "@/lib/mail";
 import { can } from "@/lib/rbac";
 import { findAppointmentsAffected } from "@/lib/schedule-conflicts";
@@ -60,6 +61,7 @@ export async function GET(req: Request) {
 export async function PUT(req: Request) {
   try {
     const session = await requireSession();
+    await requireActiveBusinessById(session.businessId);
     await requireNoPendingCashClosing(session);
     if (!can(session.role, "update", "schedules")) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
@@ -71,7 +73,10 @@ export async function PUT(req: Request) {
       return NextResponse.json(parsed.error.flatten(), { status: 400 });
     }
 
-    const targetMemberId = parsed.data.memberId ?? session.memberId;
+    const targetMemberId =
+      session.role === "STAFF"
+        ? session.memberId
+        : (parsed.data.memberId ?? session.memberId);
 
     const resolutionsParsed = z
       .array(resolutionSchema)

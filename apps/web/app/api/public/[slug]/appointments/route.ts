@@ -323,6 +323,8 @@ export async function POST(req: Request, { params }: Params) {
           dateLabel: `${date} às ${time}`,
           servicesLabel: created.serviceNames.join(", "),
           magicUrl: `${appUrl}/b/${business.slug}/agendamento/${rawManageToken}`,
+          status: "PENDING",
+          expiresInMinutes: PENDING_TTL_MINUTES,
         },
       }).catch((err) => console.warn("Falha ao enfileirar confirmação:", err));
     }

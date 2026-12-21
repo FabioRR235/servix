@@ -27,6 +27,46 @@ export async function POST(req: Request) {
       );
     }
 
+    const business = await rawDb.business.findUnique({
+      where: { id: session.businessId },
+      select: {
+        id: true,
+        planId: true,
+        subscriptionStatus: true,
+        mpPreapprovalId: true,
+      },
+    });
+    if (!business) {
+      return NextResponse.json(
+        { error: "Negócio não encontrado" },
+        { status: 404 },
+      );
+    }
+
+    if (business.mpPreapprovalId && business.subscriptionStatus === "ACTIVE") {
+      return NextResponse.json(
+        {
+          error:
+            "Já existe uma assinatura ativa para este estabelecimento. Cancele ou gerencie o plano atual antes de contratar outro.",
+        },
+        { status: 409 },
+      );
+    }
+
+    if (
+      business.mpPreapprovalId &&
+      business.subscriptionStatus === "PAST_DUE" &&
+      business.planId === plan.id
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Já existe uma assinatura pendente de pagamento para este plano. Regularize a cobrança anterior antes de criar uma nova.",
+        },
+        { status: 409 },
+      );
+    }
+
     const appUrl = (
       process.env.APP_URL ||
       process.env.AUTH_URL ||
