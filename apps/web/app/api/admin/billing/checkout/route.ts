@@ -35,7 +35,7 @@ export async function POST(req: Request) {
 
     const preapproval = await createMpPreapproval({
       reason: `Servix - ${plan.name}`,
-      payerEmail: session.email,
+      payerEmail: process.env.MP_TEST_PAYER_EMAIL?.trim() || session.email,
       externalReference: session.businessId,
       backUrl: `${appUrl}/admin/plano?status=retorno`,
       preapprovalPlanId: plan.mpPlanId,
