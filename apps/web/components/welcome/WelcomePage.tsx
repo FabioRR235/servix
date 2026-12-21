@@ -122,14 +122,14 @@ export function WelcomePage({
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       {/* Header */}
       <header className="w-full border-b border-border/70 bg-background/90 backdrop-blur-sm sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 py-2 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <Image
               src="/logo-servix.png"
               alt="Servix"
               width={120}
               height={40}
-              className="h-full w-auto object-contain"
+              className="h-auto w-auto object-contain"
               priority
             />
           </Link>
@@ -138,14 +138,14 @@ export function WelcomePage({
             <Button
               asChild
               variant="ghost"
-              size="sm"
+              size="lg"
               className="text-foreground hover:text-primary"
             >
               <Link href="/login">Entrar</Link>
             </Button>
             <Button
               asChild
-              size="sm"
+              size="lg"
               className="bg-primary text-primary-foreground hover:opacity-90"
             >
               <Link href="/cadastro">Criar conta</Link>
@@ -236,11 +236,10 @@ export function WelcomePage({
                     return (
                       <div
                         key={num}
-                        className={`h-10 rounded-xl flex items-center justify-center text-sm font-semibold transition ${
-                          isSelected
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "bg-muted/70 text-foreground"
-                        }`}
+                        className={`h-10 rounded-xl flex items-center justify-center text-sm font-semibold transition ${isSelected
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "bg-muted/70 text-foreground"
+                          }`}
                       >
                         {num}
                       </div>
