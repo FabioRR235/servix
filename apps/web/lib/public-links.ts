@@ -10,5 +10,5 @@ export function getAppBaseUrl(): string {
 
 export function buildPublicBookingUrl(slug: string): string {
   const cleanSlug = slug.replace(/^\/+/, "");
-  return `${getAppBaseUrl()}/b/${cleanSlug}`;
+  return `${getAppBaseUrl()}/b/${cleanSlug}/login`;
 }

@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 import {
   calcularHorarios,
   isValidCalendarDate,
@@ -24,6 +25,14 @@ type Params = {
 const PENDING_TTL_MINUTES = 15;
 
 export async function POST(req: Request, { params }: Params) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      { error: "Faça login para confirmar o agendamento." },
+      { status: 401 },
+    );
+  }
+
   const ip = getClientIp(req);
   const rate = await checkRateLimit(`public:booking:${ip}`, 10, 60_000);
   if (!rate.allowed) {
@@ -214,24 +223,46 @@ export async function POST(req: Request, { params }: Params) {
           }
 
           const normalizedPhone = clientPhone;
-          let client = await txDb.client.findUnique({
+          const sessionUserId = session.user.id;
+          const sessionName = session.user.name?.trim() || clientName;
+          const sessionEmail = session.user.email?.toLowerCase() || null;
+
+          let client = await txDb.client.findFirst({
             where: {
-              businessId_phone: {
-                businessId: business.id,
-                phone: normalizedPhone,
-              },
+              userId: sessionUserId,
             },
           });
 
-          // Never overwrite an existing client's name/email from an anonymous request
           if (!client) {
-            client = await txDb.client.create({
-              data: {
-                name: clientName,
-                phone: normalizedPhone,
-                email: clientEmail || null,
-              } as never,
+            const clientByPhone = await txDb.client.findUnique({
+              where: {
+                businessId_phone: {
+                  businessId: business.id,
+                  phone: normalizedPhone,
+                },
+              },
             });
+
+            if (clientByPhone && !clientByPhone.userId) {
+              client = await txDb.client.update({
+                where: { id: clientByPhone.id },
+                data: {
+                  userId: sessionUserId,
+                  email: clientByPhone.email ?? sessionEmail,
+                },
+              });
+            } else if (!clientByPhone) {
+              client = await txDb.client.create({
+                data: {
+                  userId: sessionUserId,
+                  name: sessionName,
+                  phone: normalizedPhone,
+                  email: sessionEmail,
+                } as never,
+              });
+            } else {
+              throw new Error("PHONE_ALREADY_LINKED");
+            }
           }
 
           const appointment = await txDb.appointment.create({
@@ -329,6 +360,12 @@ export async function POST(req: Request, { params }: Params) {
       if (error.message === "SLOT_UNAVAILABLE" || error.message === "SLOT_CONFLICT") {
         return NextResponse.json(
           { error: "Este horário não está mais disponível." },
+          { status: 409 },
+        );
+      }
+      if (error.message === "PHONE_ALREADY_LINKED") {
+        return NextResponse.json(
+          { error: "Este telefone já está vinculado a outra conta." },
           { status: 409 },
         );
       }

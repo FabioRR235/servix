@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     const memberIdParam = searchParams.get("memberId");
 
     const where: Record<string, unknown> = {};
-    if (session.role === "STAFF" && !session.canViewAllAppointments) {
+    if (session.role === "STAFF") {
       where.memberId = session.memberId;
     } else if (memberIdParam) {
       where.memberId = memberIdParam;

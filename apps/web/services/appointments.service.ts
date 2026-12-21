@@ -15,6 +15,7 @@ type ApiAppointment = {
   paymentStatus: string;
   paymentMethod?: string | null;
   client?: { id: string; name: string; phone: string; email?: string | null } | null;
+  member?: { id?: string; user?: { name?: string | null } | null } | null;
   services: Array<{
     id: string;
     serviceId: string;
@@ -87,6 +88,7 @@ export async function getAppointmentSummaries(): Promise<AppointmentSummary[]> {
       id: appt.id,
       clientId: appt.clientId,
       clientName: appt.client?.name ?? "Cliente",
+      memberName: appt.member?.user?.name ?? undefined,
       serviceNames: appt.services.map((s) => s.serviceName),
       startsAt: appt.startsAt,
       endsAt: appt.endsAt,

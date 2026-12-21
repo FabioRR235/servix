@@ -54,19 +54,36 @@ model User {
   name         String
   email        String           @unique
   phone        String?
-  passwordHash         String
+  passwordHash         String?
   isSuperAdmin         Boolean          @default(false)
   emailVerifiedAt      DateTime?
   emailVerifyTokenHash String?          @unique
   emailVerifyExpiresAt DateTime?
   memberships          BusinessMember[]
+  clients              Client[]
   auditLogs            AuditLog[]
   passwordResetTokens  PasswordResetToken[]
+  authAccounts         AuthAccount[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("users")
+}
+
+model AuthAccount {
+  id                String @id @default(cuid())
+  userId            String
+  provider          String
+  providerAccountId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("auth_accounts")
 }
 
 model PasswordResetToken {
@@ -209,6 +226,7 @@ model MemberService {
 model Client {
   id         String  @id @default(cuid())
   businessId String
+  userId     String?
   name       String
   phone           String
   email           String?
@@ -216,15 +234,34 @@ model Client {
   notes           String? @db.Text
 
   business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   appointments Appointment[]
   reviews      Review[]
+  identities   ClientIdentity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([businessId, phone])
+  @@unique([businessId, userId])
   @@index([businessId, name])
+  @@index([userId])
   @@map("clients")
+}
+
+model ClientIdentity {
+  id                String @id @default(cuid())
+  clientId          String
+  provider          String
+  providerAccountId String
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@index([clientId])
+  @@map("client_identities")
 }
 
 model Appointment {

@@ -1,11 +1,13 @@
 import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { rawDb } from "@/lib/db";
+import { resolveGoogleClientUser, resolveGoogleTeamUser } from "@/lib/google-auth";
 import { loginSchema } from "@/lib/validations/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
-export type SessionRole = "ADMIN" | "STAFF";
+export type SessionRole = "ADMIN" | "STAFF" | "CLIENT";
 
 declare module "next-auth" {
   interface Session {
@@ -43,6 +45,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/adminLogin",
   },
   providers: [
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+    }),
     Credentials({
       name: "Credentials",
       credentials: {
@@ -89,7 +95,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           },
         });
 
-        if (!user) {
+        if (!user || !user.passwordHash) {
           return null;
         }
 
@@ -122,6 +128,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
+    async signIn({ user, account, profile }) {
+      if (account?.provider === "google") {
+        const googleInput = {
+          email: profile?.email ?? user?.email,
+          emailVerified: Boolean(
+            (profile as { email_verified?: boolean } | undefined)?.email_verified,
+          ),
+          name: profile?.name ?? user?.name,
+          providerAccountId: account.providerAccountId,
+        };
+        const teamResult = await resolveGoogleTeamUser(googleInput);
+        if (teamResult.ok) {
+          Object.assign(user, teamResult.user);
+          return true;
+        }
+        if (teamResult.reason === "EMAIL_NOT_VERIFIED") {
+          return false;
+        }
+        const clientResult = await resolveGoogleClientUser(googleInput);
+        if (!clientResult.ok) {
+          return false;
+        }
+        Object.assign(user, clientResult.user);
+      }
+      return true;
+    },
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.userId = user.id;

@@ -24,16 +24,8 @@ import {
 } from "recharts";
 
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DEFAULT_CONFIG } from "@/components/horarios/contants";
-import { APPOINTMENT_STATUS_OPTIONS } from "@/constants/options/appointment-options";
 import { useAppointmentSummaries } from "@/hooks/useAppointments";
 import { mapUiStatusToApi } from "@/services/appointments.service";
 import type {
@@ -462,37 +454,6 @@ export default function AgendaPage() {
     }
   }
 
-  async function handleStatusChange(
-    appointmentId: string,
-    nextStatus: AppointmentStatus,
-  ) {
-    try {
-      setUpdatingId(appointmentId);
-      const res = await fetch(`/api/admin/appointments/${appointmentId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: mapUiStatusToApi(nextStatus) }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => null);
-        toast.error(err?.error ?? "Erro ao atualizar status do agendamento.");
-        return;
-      }
-
-      toast.success(`Status atualizado para ${getAppointmentStatusLabel(nextStatus)}.`);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["appointment-summaries"] }),
-        queryClient.invalidateQueries({ queryKey: ["appointments"] }),
-        queryClient.invalidateQueries({ queryKey: ["financial-transactions"] }),
-      ]);
-    } catch {
-      toast.error("Erro de conexão ao atualizar status.");
-    } finally {
-      setUpdatingId(null);
-    }
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -602,8 +563,8 @@ export default function AgendaPage() {
               type="button"
               onClick={() => setActiveView("list")}
               className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "list"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               <List className="size-4" />
@@ -614,8 +575,8 @@ export default function AgendaPage() {
               type="button"
               onClick={() => setActiveView("tracking")}
               className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "tracking"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               <Clock className="size-4" />
@@ -626,8 +587,8 @@ export default function AgendaPage() {
               type="button"
               onClick={() => setActiveView("calendar")}
               className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:flex-initial ${activeView === "calendar"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               <CalendarDays className="size-4" />
@@ -685,8 +646,8 @@ export default function AgendaPage() {
                   type="button"
                   onClick={() => handleSelectPeriod(item.id)}
                   className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${period === item.id
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                   {item.label}
@@ -718,6 +679,9 @@ export default function AgendaPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {apt.serviceNames.join(", ")}
+                        {(apt as AppointmentSummary & { memberName?: string }).memberName
+                          ? ` • ${(apt as AppointmentSummary & { memberName?: string }).memberName}`
+                          : ""}
                       </p>
                     </div>
 
@@ -730,28 +694,6 @@ export default function AgendaPage() {
                           {apt.durationMinutes} min
                         </p>
                       </div>
-
-                      <Select
-                        value={apt.status}
-                        disabled={updatingId === apt.id}
-                        onValueChange={(value) =>
-                          void handleStatusChange(
-                            apt.id,
-                            value as AppointmentStatus,
-                          )
-                        }
-                      >
-                        <SelectTrigger className="h-8 w-36 bg-background text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                     </div>
                   </div>
                 ))}
@@ -784,6 +726,9 @@ export default function AgendaPage() {
                           </div>
                           <p className="text-xs text-muted-foreground">
                             {apt.serviceNames.join(", ")}
+                            {(apt as AppointmentSummary & { memberName?: string }).memberName
+                              ? ` • ${(apt as AppointmentSummary & { memberName?: string }).memberName}`
+                              : ""}
                           </p>
                         </div>
 
@@ -796,28 +741,6 @@ export default function AgendaPage() {
                               {apt.durationMinutes} min
                             </p>
                           </div>
-
-                          <Select
-                            value={apt.status}
-                            disabled={updatingId === apt.id}
-                            onValueChange={(value) =>
-                              void handleStatusChange(
-                                apt.id,
-                                value as AppointmentStatus,
-                              )
-                            }
-                          >
-                            <SelectTrigger className="h-8 w-36 bg-background text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
                         </div>
                       </div>
                     ))}
@@ -1014,15 +937,15 @@ export default function AgendaPage() {
                           setPeriod("today");
                         }}
                         className={`flex min-h-24 cursor-pointer flex-col rounded-xl border p-2 text-left transition-colors hover:border-primary ${cell.inCurrentMonth
-                            ? "border-border bg-background/60"
-                            : "border-border/50 bg-muted/30 opacity-50"
+                          ? "border-border bg-background/60"
+                          : "border-border/50 bg-muted/30 opacity-50"
                           } ${isCurrentDay ? "ring-2 ring-primary/50" : ""}`}
                       >
                         <div className="mb-1 flex items-center justify-between">
                           <span
                             className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${isCurrentDay
-                                ? "bg-primary text-primary-foreground"
-                                : ""
+                              ? "bg-primary text-primary-foreground"
+                              : ""
                               }`}
                           >
                             {cell.date.getDate()}
@@ -1065,8 +988,8 @@ export default function AgendaPage() {
                     <div
                       key={date.toISOString()}
                       className={`flex min-h-48 flex-col rounded-xl border p-3 ${isCurrentDay
-                          ? "border-primary bg-primary/5"
-                          : "border-border bg-background/50"
+                        ? "border-primary bg-primary/5"
+                        : "border-border bg-background/50"
                         }`}
                     >
                       <div className="mb-2 border-b border-border pb-2 text-center">
