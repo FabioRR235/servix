@@ -718,6 +718,9 @@ export default function AgendaPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {apt.serviceNames.join(", ")}
+                        {(apt as AppointmentSummary & { memberName?: string }).memberName
+                          ? ` • ${(apt as AppointmentSummary & { memberName?: string }).memberName}`
+                          : ""}
                       </p>
                     </div>
 
@@ -730,28 +733,6 @@ export default function AgendaPage() {
                           {apt.durationMinutes} min
                         </p>
                       </div>
-
-                      <Select
-                        value={apt.status}
-                        disabled={updatingId === apt.id}
-                        onValueChange={(value) =>
-                          void handleStatusChange(
-                            apt.id,
-                            value as AppointmentStatus,
-                          )
-                        }
-                      >
-                        <SelectTrigger className="h-8 w-36 bg-background text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                     </div>
                   </div>
                 ))}
@@ -784,6 +765,9 @@ export default function AgendaPage() {
                           </div>
                           <p className="text-xs text-muted-foreground">
                             {apt.serviceNames.join(", ")}
+                            {(apt as AppointmentSummary & { memberName?: string }).memberName
+                              ? ` • ${(apt as AppointmentSummary & { memberName?: string }).memberName}`
+                              : ""}
                           </p>
                         </div>
 
@@ -796,28 +780,6 @@ export default function AgendaPage() {
                               {apt.durationMinutes} min
                             </p>
                           </div>
-
-                          <Select
-                            value={apt.status}
-                            disabled={updatingId === apt.id}
-                            onValueChange={(value) =>
-                              void handleStatusChange(
-                                apt.id,
-                                value as AppointmentStatus,
-                              )
-                            }
-                          >
-                            <SelectTrigger className="h-8 w-36 bg-background text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {APPOINTMENT_STATUS_OPTIONS.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
                         </div>
                       </div>
                     ))}

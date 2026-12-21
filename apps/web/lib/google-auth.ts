@@ -4,6 +4,7 @@ import { rawDb } from "@/lib/db";
 export interface GoogleProfileInput {
   email?: string | null;
   emailVerified?: boolean;
+  name?: string | null;
   providerAccountId: string;
 }
 
@@ -133,6 +134,95 @@ export async function resolveGoogleTeamUser(
       businessSlug: membership?.business.slug ?? "",
       businessName: membership?.business.name ?? "Servix",
       role: membership?.role ?? "ADMIN",
+      isSuperAdmin: user.isSuperAdmin,
+    },
+  };
+}
+
+export type ResolveGoogleClientResult =
+  | { ok: true; user: ResolvedTeamUser }
+  | { ok: false; reason: "EMAIL_NOT_VERIFIED" | "ACCOUNT_CONFLICT" };
+
+export async function resolveGoogleClientUser(
+  input: GoogleProfileInput,
+): Promise<ResolveGoogleClientResult> {
+  if (!input.emailVerified || !input.email) {
+    return { ok: false, reason: "EMAIL_NOT_VERIFIED" };
+  }
+
+  const normalizedEmail = input.email.toLowerCase();
+
+  const existingAccount = await rawDb.authAccount.findUnique({
+    where: {
+      provider_providerAccountId: {
+        provider: "google",
+        providerAccountId: input.providerAccountId,
+      },
+    },
+    include: { user: true },
+  });
+
+  let user =
+    existingAccount?.user ??
+    (await rawDb.user.findUnique({
+      where: { email: normalizedEmail },
+    }));
+
+  if (!user) {
+    const fallbackName = normalizedEmail.split("@")[0] || "Cliente";
+    user = await rawDb.user.create({
+      data: {
+        name: input.name?.trim() || fallbackName,
+        email: normalizedEmail,
+        passwordHash: null,
+        emailVerifiedAt: new Date(),
+      },
+    });
+  }
+
+  if (!existingAccount) {
+    const existingProviderAccount = await rawDb.authAccount.findFirst({
+      where: {
+        userId: user.id,
+        provider: "google",
+      },
+      select: { id: true, providerAccountId: true },
+    });
+
+    if (
+      existingProviderAccount &&
+      existingProviderAccount.providerAccountId !== input.providerAccountId
+    ) {
+      return { ok: false, reason: "ACCOUNT_CONFLICT" };
+    }
+
+    await rawDb.authAccount.upsert({
+      where: {
+        provider_providerAccountId: {
+          provider: "google",
+          providerAccountId: input.providerAccountId,
+        },
+      },
+      update: {},
+      create: {
+        userId: user.id,
+        provider: "google",
+        providerAccountId: input.providerAccountId,
+      },
+    });
+  }
+
+  return {
+    ok: true,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      memberId: "",
+      businessId: "",
+      businessSlug: "",
+      businessName: "Servix",
+      role: "CLIENT",
       isSuperAdmin: user.isSuperAdmin,
     },
   };

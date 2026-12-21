@@ -54,12 +54,13 @@ model User {
   name         String
   email        String           @unique
   phone        String?
-  passwordHash         String
+  passwordHash         String?
   isSuperAdmin         Boolean          @default(false)
   emailVerifiedAt      DateTime?
   emailVerifyTokenHash String?          @unique
   emailVerifyExpiresAt DateTime?
   memberships          BusinessMember[]
+  clients              Client[]
   auditLogs            AuditLog[]
   passwordResetTokens  PasswordResetToken[]
   authAccounts         AuthAccount[]
@@ -225,6 +226,7 @@ model MemberService {
 model Client {
   id         String  @id @default(cuid())
   businessId String
+  userId     String?
   name       String
   phone           String
   email           String?
@@ -232,6 +234,7 @@ model Client {
   notes           String? @db.Text
 
   business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   appointments Appointment[]
   reviews      Review[]
   identities   ClientIdentity[]
@@ -240,7 +243,9 @@ model Client {
   updatedAt DateTime @updatedAt
 
   @@unique([businessId, phone])
+  @@unique([businessId, userId])
   @@index([businessId, name])
+  @@index([userId])
   @@map("clients")
 }
 

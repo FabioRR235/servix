@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -140,6 +141,60 @@ export default function PublicBookingPage() {
     setClientPhone((prev) => prev || loggedClient.telefone || "");
     setClientEmail((prev) => prev || loggedClient.email || "");
   }, [loggedClient]);
+
+  useEffect(() => {
+    if (!slug) return;
+    let active = true;
+    async function loadLoggedUser() {
+      try {
+        const res = await fetch(`/api/public/${slug}/me`);
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          user?: { name?: string | null; email?: string | null; phone?: string | null };
+          client?: { name?: string | null; email?: string | null; phone?: string | null } | null;
+        };
+        const name = data.client?.name || data.user?.name || "";
+        const phone = data.client?.phone || data.user?.phone || "";
+        const email = data.client?.email || data.user?.email || "";
+        if (name) setClientName((prev) => prev || name);
+        if (phone) setClientPhone((prev) => prev || phone);
+        if (email) setClientEmail((prev) => prev || email);
+      } catch {
+        // Ignore if not authenticated
+      }
+    }
+    void loadLoggedUser();
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    if (!slug) return;
+    try {
+      const raw = sessionStorage.getItem(`booking_draft:${slug}`);
+      if (!raw) return;
+      const draft = JSON.parse(raw) as {
+        selectedServiceIds?: string[];
+        selectedMemberId?: string;
+        date?: string;
+        selectedTime?: string;
+        clientName?: string;
+        clientPhone?: string;
+        clientEmail?: string;
+      };
+      if (draft.selectedServiceIds?.length) setSelectedServiceIds(draft.selectedServiceIds);
+      if (typeof draft.selectedMemberId === "string") setSelectedMemberId(draft.selectedMemberId);
+      if (draft.date) setDate(draft.date);
+      if (draft.selectedTime) setSelectedTime(draft.selectedTime);
+      if (draft.clientName) setClientName(draft.clientName);
+      if (draft.clientPhone) setClientPhone(draft.clientPhone);
+      if (draft.clientEmail) setClientEmail(draft.clientEmail);
+      sessionStorage.removeItem(`booking_draft:${slug}`);
+    } catch {
+      // Ignore malformed draft
+    }
+  }, [slug]);
 
   useEffect(() => {
     async function load() {
@@ -299,6 +354,27 @@ export default function PublicBookingPage() {
         }),
       });
       const data = await res.json();
+      if (res.status === 401) {
+        try {
+          sessionStorage.setItem(
+            `booking_draft:${slug}`,
+            JSON.stringify({
+              selectedServiceIds,
+              selectedMemberId,
+              date,
+              selectedTime,
+              clientName,
+              clientPhone,
+              clientEmail,
+            }),
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        toast.info("Entre com Google para confirmar seu agendamento.");
+        await signIn("google", { callbackUrl: `/b/${slug}/agendar` });
+        return;
+      }
       if (!res.ok) {
         toast.error(data.error ?? "Não foi possível confirmar o agendamento.");
         return;
