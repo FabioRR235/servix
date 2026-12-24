@@ -86,7 +86,6 @@ export async function POST(req: Request) {
       where: { id: session.businessId },
       data: {
         mpPreapprovalId: preapproval.id,
-        planId: plan.id,
       },
     });
 

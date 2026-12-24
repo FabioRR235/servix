@@ -107,7 +107,24 @@ export function getEntitlements(
     };
   }
 
-  if (business.subscriptionStatus === "FREE" || business.plan === "FREE") {
+  if (business.subscriptionStatus === "FREE") {
+    return {
+      ...FREE_LIMITS,
+      effectiveTier: "FREE",
+      canWriteAdmin: true,
+      canAcceptPublicBookings: true,
+    };
+  }
+
+  // Only fall back to FREE via legacy `business.plan` string if there is no valid paid planId/status.
+  const hasPaidSubscriptionState =
+    business.subscriptionStatus === "ACTIVE" ||
+    business.subscriptionStatus === "PAST_DUE" ||
+    (business.subscriptionStatus === "CANCELED" &&
+      business.currentPeriodEnd !== null &&
+      business.currentPeriodEnd > now);
+
+  if (business.plan === "FREE" && !business.planId && !hasPaidSubscriptionState) {
     return {
       ...FREE_LIMITS,
       effectiveTier: "FREE",
