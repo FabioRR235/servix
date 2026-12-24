@@ -6,6 +6,18 @@
       "path": "/api/cron/email-outbox",
       "requestMethod": "POST",
       "timezone": "America/Sao_Paulo"
+    },
+    "subscriptions": {
+      "schedule": "0 3 * * *",
+      "path": "/api/cron/subscriptions",
+      "requestMethod": "POST",
+      "timezone": "America/Sao_Paulo"
+    },
+    "reconcile-billing": {
+      "schedule": "0 */6 * * *",
+      "path": "/api/cron/reconcile-billing",
+      "requestMethod": "POST",
+      "timezone": "America/Sao_Paulo"
     }
   }
 }

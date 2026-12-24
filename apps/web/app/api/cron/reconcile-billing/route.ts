@@ -30,14 +30,30 @@ export async function POST(req: Request) {
       const mappedStatus = statusMap[preapproval.status];
       if (!mappedStatus) continue;
 
+      const matchedPlan =
+        mappedStatus === "ACTIVE" && preapproval.preapproval_plan_id
+          ? await rawDb.plan.findFirst({
+              where: { mpPlanId: preapproval.preapproval_plan_id },
+              select: { id: true, code: true },
+            })
+          : null;
+
       await rawDb.business
         .update({
           where: { id: preapproval.external_reference },
           data: {
             subscriptionStatus: mappedStatus,
             ...(mappedStatus === "ACTIVE"
-              ? { gracePeriodEndsAt: null, cancelAtPeriodEnd: false }
+              ? {
+                  mpPreapprovalId: preapproval.id,
+                  gracePeriodEndsAt: null,
+                  cancelAtPeriodEnd: false,
+                  ...(matchedPlan
+                    ? { plan: matchedPlan.code, planId: matchedPlan.id }
+                    : {}),
+                }
               : {}),
+            ...(mappedStatus === "CANCELED" ? { cancelAtPeriodEnd: true } : {}),
             ...(preapproval.next_payment_date
               ? { currentPeriodEnd: new Date(preapproval.next_payment_date) }
               : {}),
