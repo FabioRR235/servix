@@ -134,6 +134,7 @@ model Business {
   breaks              Break[]
   blockedDates        BlockedDate[]
   cashClosings        CashClosing[]
+  cashClosingItems    CashClosingItem[]
   reviews             Review[]
   emailOutboxes       EmailOutbox[]
 
@@ -286,7 +287,8 @@ model Appointment {
   member     BusinessMember       @relation(fields: [memberId], references: [id], onDelete: Restrict)
   receivedBy BusinessMember?      @relation("ReceivedPayments", fields: [receivedByMemberId], references: [id], onDelete: SetNull)
   services   AppointmentService[]
-  review   Review?
+  review     Review?
+  cashClosingItem CashClosingItem?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -378,14 +380,39 @@ model CashClosing {
   appointmentsCount Int
   notes             String?  @db.Text
 
-  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  closedBy BusinessMember? @relation(fields: [closedByMemberId], references: [id], onDelete: SetNull)
+  business Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  closedBy BusinessMember?   @relation(fields: [closedByMemberId], references: [id], onDelete: SetNull)
+  items    CashClosingItem[]
 
   createdAt DateTime @default(now())
 
   @@unique([businessId, businessDate])
   @@index([businessId, createdAt])
   @@map("cash_closings")
+}
+
+model CashClosingItem {
+  id                String            @id @default(cuid())
+  businessId        String
+  cashClosingId     String
+  appointmentId     String            @unique
+  clientName        String
+  serviceNames      String[]
+  appointmentStatus AppointmentStatus
+  paymentStatus     PaymentStatus
+  paymentMethod     PaymentMethod?
+  amount            Decimal           @db.Decimal(10, 2)
+  startsAt          DateTime
+
+  business    Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  cashClosing CashClosing @relation(fields: [cashClosingId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([businessId])
+  @@index([cashClosingId])
+  @@map("cash_closing_items")
 }
 
 model Review {

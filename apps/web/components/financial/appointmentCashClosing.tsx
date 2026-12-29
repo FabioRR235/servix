@@ -165,7 +165,7 @@ export function AppointmentCashClosingCard({
                 </p>
 
                 <Select
-                  defaultValue="SCHEDULED"
+                  value={appointment.status}
                   onValueChange={(value) =>
                     onChangeAttendanceStatus?.(
                       appointment.id,
