@@ -97,16 +97,15 @@ export function FinancialTransactionCard({
 
   return (
     <Card
-      className="
-        relative
-        overflow-hidden
-        rounded-3xl
-        border
-        border-border
-        bg-card
-        shadow-sm
-        cursor-pointer
-      "
+      onClick={() => {
+        if (!isCancelled) {
+          setOpen((prev) => !prev);
+        }
+      }}
+      className={cn(
+        "relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm transition-shadow",
+        !isCancelled && "cursor-pointer hover:shadow-md",
+      )}
     >
       <div
         className={cn(
@@ -207,8 +206,13 @@ export function FinancialTransactionCard({
 
             {!isCancelled && (
               <button
-                onClick={() => setOpen((prev) => !prev)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen((prev) => !prev);
+                }}
                 type="button"
+                aria-expanded={open}
+                aria-label={open ? "Recolher detalhes" : "Expandir detalhes"}
                 className="cursor-pointer"
               >
                 <ChevronDown
@@ -224,6 +228,7 @@ export function FinancialTransactionCard({
 
         {/* EXPANSÃO */}
         <div
+          onClick={(e) => e.stopPropagation()}
           className={cn(
             "overflow-hidden transition-all duration-300",
             open ? "max-h-[300px] pt-4 mt-4 border-t" : "max-h-0",

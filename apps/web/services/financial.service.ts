@@ -1,20 +1,28 @@
 import {
-  appointmentsToFinancialTransactions,
+  cashClosingsToFinancialTransactions,
   filterFinancialTransactions,
   summarizeFinancialTransactions,
+  type CashClosingApiRecord,
 } from "@/adapters/financial.adapter";
-import { getAppointments } from "@/services/appointments.service";
-import { getClients } from "@/services/clients.service";
 import type { FinancialFilters, FinancialSummary, FinancialTransaction } from "@/types";
+
+async function fetchClosedCashClosings(): Promise<CashClosingApiRecord[]> {
+  const res = await fetch("/api/admin/cash-closings", {
+    method: "GET",
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    return [];
+  }
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
 
 export async function getFinancialTransactions(
   filters: FinancialFilters = {},
 ): Promise<FinancialTransaction[]> {
-  const [appointments, clients] = await Promise.all([
-    getAppointments(),
-    getClients(),
-  ]);
-  const transactions = appointmentsToFinancialTransactions(appointments, clients);
+  const closings = await fetchClosedCashClosings();
+  const transactions = cashClosingsToFinancialTransactions(closings);
 
   return filterFinancialTransactions(transactions, filters);
 }

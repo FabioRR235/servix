@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { handleSessionError, requireSession } from "@/lib/auth-session";
+import { businessDateStringToDbDate } from "@/lib/cash-closing";
 import { scopedDb } from "@/lib/db";
 import { loadBusinessEntitlements } from "@/lib/entitlements";
 import { calculateFinancialTotals } from "@/lib/financial-rules";
+import { toMoneyNumber } from "@/lib/money";
 import { can } from "@/lib/rbac";
 
 export async function GET(req: Request) {
@@ -25,22 +27,39 @@ export async function GET(req: Request) {
 
     const where: Record<string, unknown> = {};
     if (startDate || endDate) {
-      where.startsAt = {
-        ...(startDate ? { gte: new Date(`${startDate}T00:00:00.000Z`) } : {}),
-        ...(endDate ? { lte: new Date(`${endDate}T23:59:59.999Z`) } : {}),
+      where.businessDate = {
+        ...(startDate ? { gte: businessDateStringToDbDate(startDate) } : {}),
+        ...(endDate ? { lte: businessDateStringToDbDate(endDate) } : {}),
       };
     }
 
     const db = scopedDb(session.businessId);
-    const appointments = await db.appointment.findMany({
+    const closings = await db.cashClosing.findMany({
       where,
-      include: { services: true },
+      include: { items: true },
+      orderBy: { businessDate: "desc" },
     });
 
-    const summary = calculateFinancialTotals(appointments);
+    const seenAppointmentIds = new Set<string>();
+    const closingItems = [];
+    for (const closing of closings) {
+      for (const item of closing.items) {
+        if (seenAppointmentIds.has(item.appointmentId)) continue;
+        seenAppointmentIds.add(item.appointmentId);
+        closingItems.push({
+          status: item.appointmentStatus,
+          paymentStatus: item.paymentStatus,
+          paymentMethod: item.paymentMethod,
+          services: [{ price: toMoneyNumber(item.amount) }],
+        });
+      }
+    }
+
+    const summary = calculateFinancialTotals(closingItems);
     return NextResponse.json({
       ...summary,
-      appointmentsCount: appointments.length,
+      closingsCount: closings.length,
+      appointmentsCount: closingItems.length,
     });
   } catch (error) {
     return handleSessionError(error);

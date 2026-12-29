@@ -50,6 +50,8 @@ export type FinancialTransaction = {
   paymentMethod?: PaymentMethod;
   amount: number;
   occurredAt: string;
+  businessDate?: string;
+  cashClosingId?: string;
   paidAt?: string;
 };
 
@@ -66,6 +68,7 @@ export type FinancialFilters = {
   startDate?: string;
   endDate?: string;
   paymentStatus?: PaymentStatus;
+  paymentMethod?: PaymentMethod;
   clientId?: string;
 };
 

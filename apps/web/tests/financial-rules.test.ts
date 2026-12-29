@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   appointmentsToFinancialTransactions,
+  cashClosingsToFinancialTransactions,
+  filterFinancialTransactions,
   summarizeFinancialTransactions,
 } from "../adapters/financial.adapter";
 import { calculateFinancialSummary } from "../lib/calculateFinancialSummary";
@@ -175,4 +177,74 @@ test("calculateFinancialSummary only counts COMPLETED PAID as received and COMPL
   assert.equal(summary.totalPending, 0);
   assert.equal(summary.totalExpected, 150);
   assert.equal(summary.noShow, 1);
+});
+
+test("cashClosingsToFinancialTransactions deduplicates by appointmentId, excludes canceled/no-show, and filters by businessDate and paymentMethod", () => {
+  const transactions = cashClosingsToFinancialTransactions([
+    {
+      id: "closing-1",
+      businessDate: "2026-12-20",
+      items: [
+        {
+          id: "item-1",
+          appointmentId: "appt-1",
+          clientName: "Ana",
+          serviceNames: ["Corte"],
+          appointmentStatus: "COMPLETED",
+          paymentStatus: "PAID",
+          paymentMethod: "PIX",
+          amount: 100,
+          startsAt: "2026-12-21T01:00:00.000Z", // UTC next day, businessDate is still 2026-12-20
+        },
+        {
+          id: "item-2",
+          appointmentId: "appt-1", // duplicate should be ignored
+          clientName: "Ana",
+          serviceNames: ["Corte"],
+          appointmentStatus: "COMPLETED",
+          paymentStatus: "PAID",
+          paymentMethod: "PIX",
+          amount: 100,
+          startsAt: "2026-12-21T01:00:00.000Z",
+        },
+        {
+          id: "item-3",
+          appointmentId: "appt-2",
+          clientName: "Bia",
+          serviceNames: ["Escova"],
+          appointmentStatus: "COMPLETED",
+          paymentStatus: "PAID",
+          paymentMethod: "CREDIT_CARD",
+          amount: 80,
+          startsAt: "2026-12-20T15:00:00.000Z",
+        },
+        {
+          id: "item-4",
+          appointmentId: "appt-3",
+          clientName: "Carla",
+          serviceNames: ["Manicure"],
+          appointmentStatus: "CANCELED",
+          paymentStatus: "PENDING",
+          paymentMethod: null,
+          amount: 50,
+          startsAt: "2026-12-20T16:00:00.000Z",
+        },
+      ],
+    },
+  ]);
+
+  assert.equal(transactions.length, 2);
+  assert.equal(transactions[0]?.businessDate, "2026-12-20");
+
+  const byDate = filterFinancialTransactions(transactions, {
+    startDate: "2026-12-20",
+    endDate: "2026-12-20",
+  });
+  assert.equal(byDate.length, 2);
+
+  const byPix = filterFinancialTransactions(transactions, {
+    paymentMethod: "PIX",
+  });
+  assert.equal(byPix.length, 1);
+  assert.equal(byPix[0]?.amount, 100);
 });
