@@ -46,7 +46,7 @@ function SidebarLogo({
             src={logoUrl}
             alt={displayName}
             className={cn(
-              "rounded-xl border border-border object-cover",
+              "rounded-xl border border-border bg-card object-contain p-1",
               compact ? "h-10 w-10" : "h-14 w-14",
             )}
           />
@@ -54,11 +54,11 @@ function SidebarLogo({
           <Image
             src="/logo-servix.png"
             alt={displayName}
-            width={120}
-            height={40}
+            width={160}
+            height={56}
             className={cn(
-              "w-auto",
-              compact ? "h-9" : "h-auto",
+              "w-auto object-contain",
+              compact ? "h-9 max-w-[120px]" : "h-11 max-w-[148px]",
             )}
             priority
           />
