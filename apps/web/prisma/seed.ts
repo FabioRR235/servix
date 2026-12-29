@@ -220,18 +220,6 @@ async function main() {
 
   const defaultPlans = [
     {
-      code: "FREE",
-      name: "Grátis",
-      priceCents: 0,
-      limits: {
-        maxProfessionals: 1,
-        maxMonthlyAppointments: 30,
-        allowTeam: false,
-        allowFinancial: false,
-        allowCustomTheme: false,
-      },
-    },
-    {
       code: "PRO",
       name: "Profissional",
       priceCents: 4990,
