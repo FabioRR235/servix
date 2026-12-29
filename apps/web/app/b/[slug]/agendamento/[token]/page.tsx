@@ -11,6 +11,9 @@ type ManagedAppointment = {
   startsAt: string;
   endsAt: string;
   status: string;
+  canCancel: boolean;
+  cancellationReason: string | null;
+  cancellationMinHours: number;
   businessName: string;
   businessSlug: string;
   timezone: string;
@@ -60,7 +63,12 @@ export default function ManageAppointmentPage() {
         toast.error(body.error ?? "Não foi possível cancelar.");
         return;
       }
-      setData({ ...data, status: "CANCELED" });
+      setData({
+        ...data,
+        status: "CANCELED",
+        canCancel: false,
+        cancellationReason: "Este agendamento já foi cancelado.",
+      });
       toast.success("Agendamento cancelado com sucesso.");
     } finally {
       setCanceling(false);
@@ -111,7 +119,7 @@ export default function ManageAppointmentPage() {
           </div>
         </div>
 
-        {data.status !== "CANCELED" && data.status !== "COMPLETED" && (
+        {data.canCancel ? (
           <Button
             variant="destructive"
             className="w-full"
@@ -120,6 +128,14 @@ export default function ManageAppointmentPage() {
           >
             {canceling ? "Cancelando..." : "Cancelar agendamento"}
           </Button>
+        ) : (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200">
+            <p className="font-medium">Cancelamento indisponível</p>
+            <p className="mt-1">
+              {data.cancellationReason ??
+                "Este agendamento não pode mais ser cancelado."}
+            </p>
+          </div>
         )}
       </div>
 

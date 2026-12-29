@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { evaluateCustomerCancellation } from "@/lib/cancellation-policy";
 import { rawDb } from "@/lib/db";
 import { enqueueEmail } from "@/lib/mail";
 import { toMoneyNumber } from "@/lib/money";
@@ -43,11 +44,20 @@ export async function GET(req: Request, { params }: Params) {
     );
   }
 
+  const cancellation = evaluateCustomerCancellation({
+    status: appointment.status,
+    startsAt: appointment.startsAt,
+    timezone: appointment.business.timezone,
+  });
+
   return NextResponse.json({
     id: appointment.id,
     startsAt: appointment.startsAt,
     endsAt: appointment.endsAt,
     status: appointment.status,
+    canCancel: cancellation.canCancel,
+    cancellationReason: cancellation.reason,
+    cancellationMinHours: cancellation.minHours,
     businessName: appointment.business.name,
     businessSlug: appointment.business.slug,
     timezone: appointment.business.timezone,
@@ -93,9 +103,15 @@ export async function DELETE(req: Request, { params }: Params) {
     );
   }
 
-  if (appointment.status === "COMPLETED" || appointment.status === "CANCELED") {
+  const cancellation = evaluateCustomerCancellation({
+    status: appointment.status,
+    startsAt: appointment.startsAt,
+    timezone: appointment.business.timezone,
+  });
+
+  if (!cancellation.canCancel) {
     return NextResponse.json(
-      { error: "Este agendamento não pode mais ser cancelado." },
+      { error: cancellation.reason, code: cancellation.code },
       { status: 400 },
     );
   }
