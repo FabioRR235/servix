@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  calcularDuracaoTotal,
   calcularHorarios,
   isValidCalendarDate,
   isWithinBookingWindow,
@@ -87,7 +88,7 @@ export async function GET(req: Request, { params }: Params) {
         { status: 400 },
       );
     }
-    durationMinutes = services.reduce((sum, s) => sum + s.durationMinutes, 0);
+    durationMinutes = calcularDuracaoTotal(services);
   }
 
   let memberId = requestedMemberId;

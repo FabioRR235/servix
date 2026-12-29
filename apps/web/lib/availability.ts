@@ -1,3 +1,5 @@
+import { isNationalHoliday } from "./holidays";
+
 export type ScheduleWindow = {
   dayOfWeek: number;
   isOpen: boolean;
@@ -26,9 +28,21 @@ export type CalculateAvailabilityInput = {
   schedules: ScheduleWindow[];
   breaks: BreakWindow[];
   blockedDates: string[]; // YYYY-MM-DD[]
+  blockNationalHolidays?: boolean;
+  holidayExceptions?: string[]; // YYYY-MM-DD[] where the business chose to open despite a national holiday
   existingAppointments: ExistingAppointmentRange[];
   now?: Date;
 };
+
+/**
+ * Sums the duration (in minutes) of all selected services.
+ * Shared single source of truth for both availability queries and booking creation.
+ */
+export function calcularDuracaoTotal(
+  services: Array<{ durationMinutes: number }>,
+): number {
+  return services.reduce((sum, s) => sum + s.durationMinutes, 0);
+}
 
 export function parseTimeToMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
@@ -160,12 +174,21 @@ export function calcularHorarios(input: CalculateAvailabilityInput): string[] {
     schedules,
     breaks,
     blockedDates,
+    blockNationalHolidays = false,
+    holidayExceptions = [],
     existingAppointments,
     now = new Date(),
   } = input;
 
   if (durationMinutes <= 0) return [];
   if (blockedDates.includes(date)) return [];
+  if (
+    blockNationalHolidays &&
+    isNationalHoliday(date) &&
+    !holidayExceptions.includes(date)
+  ) {
+    return [];
+  }
 
   const dayOfWeek = getDayOfWeekFromDateStr(date);
   const schedule = schedules.find((s) => s.dayOfWeek === dayOfWeek);

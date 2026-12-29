@@ -21,7 +21,9 @@ export function IntervalSelector({ value, onChange }: IntervalSelectorProps) {
         {INTERVAL_OPTIONS.map((opt) => (
           <button
             key={opt.value}
+            type="button"
             onClick={() => onChange(opt.value)}
+            aria-pressed={value === opt.value}
             className={cn(
               "py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
               value === opt.value
