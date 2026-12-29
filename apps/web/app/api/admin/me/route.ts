@@ -24,6 +24,7 @@ export async function GET() {
         name: true,
         email: true,
         phone: true,
+        image: true,
         createdAt: true,
       },
     });
@@ -133,6 +134,7 @@ export async function PATCH(req: Request) {
         name: true,
         email: true,
         phone: true,
+        image: true,
         createdAt: true,
       },
     });

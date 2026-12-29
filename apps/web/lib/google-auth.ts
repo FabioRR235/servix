@@ -5,6 +5,7 @@ export interface GoogleProfileInput {
   email?: string | null;
   emailVerified?: boolean;
   name?: string | null;
+  image?: string | null;
   providerAccountId: string;
 }
 
@@ -12,12 +13,22 @@ export interface ResolvedTeamUser {
   id: string;
   name: string;
   email: string;
+  image: string | null;
   memberId: string;
   businessId: string;
   businessSlug: string;
   businessName: string;
   role: SessionRole;
   isSuperAdmin: boolean;
+}
+
+function normalizeGoogleImageUrl(image?: string | null): string | null {
+  const trimmed = image?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return trimmed;
+  }
+  return null;
 }
 
 export type ResolveGoogleTeamResult =
@@ -123,12 +134,23 @@ export async function resolveGoogleTeamUser(
     });
   }
 
+  const image = normalizeGoogleImageUrl(input.image);
+  let persistedImage = user.image;
+  if (image && image !== user.image) {
+    await rawDb.user.update({
+      where: { id: user.id },
+      data: { image },
+    });
+    persistedImage = image;
+  }
+
   return {
     ok: true,
     user: {
       id: user.id,
       name: user.name,
       email: user.email,
+      image: persistedImage,
       memberId: membership?.id ?? "",
       businessId: membership?.business.id ?? "",
       businessSlug: membership?.business.slug ?? "",
@@ -168,15 +190,22 @@ export async function resolveGoogleClientUser(
       where: { email: normalizedEmail },
     }));
 
+  const image = normalizeGoogleImageUrl(input.image);
   if (!user) {
     const fallbackName = normalizedEmail.split("@")[0] || "Cliente";
     user = await rawDb.user.create({
       data: {
         name: input.name?.trim() || fallbackName,
         email: normalizedEmail,
+        image,
         passwordHash: null,
         emailVerifiedAt: new Date(),
       },
+    });
+  } else if (image && image !== user.image) {
+    user = await rawDb.user.update({
+      where: { id: user.id },
+      data: { image },
     });
   }
 
@@ -218,6 +247,7 @@ export async function resolveGoogleClientUser(
       id: user.id,
       name: user.name,
       email: user.email,
+      image: user.image,
       memberId: "",
       businessId: "",
       businessSlug: "",

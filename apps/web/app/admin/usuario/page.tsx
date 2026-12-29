@@ -16,6 +16,7 @@ type AdminProfile = {
   name: string;
   email: string;
   phone: string | null;
+  image: string | null;
   role: "ADMIN" | "STAFF";
   businessName: string;
   businessSlug: string;
@@ -134,7 +135,11 @@ export default function AdminUsuarioPage() {
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Avatar nome={name || profile?.name || "Admin"} size="lg" />
+          <Avatar
+            nome={name || profile?.name || "Admin"}
+            src={profile?.image}
+            size="lg"
+          />
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold">
               <UserCog className="size-6 text-primary" />

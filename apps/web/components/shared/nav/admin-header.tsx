@@ -13,6 +13,7 @@ interface AdminHeaderProps {
   businessName?: string;
   logoUrl?: string | null;
   userName?: string | null;
+  userImage?: string | null;
   onLogout?: () => void;
 }
 
@@ -20,6 +21,7 @@ export function AdminHeader({
   businessName,
   logoUrl,
   userName,
+  userImage,
   onLogout,
 }: AdminHeaderProps) {
   const cliente = useAuthStore((s) => s.cliente);
@@ -55,7 +57,7 @@ export function AdminHeader({
             href="/admin/usuario"
             className="flex items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-muted"
           >
-            <Avatar nome={displayName} size="sm" />
+            <Avatar nome={displayName} src={userImage} size="sm" />
             <span className="hidden text-sm font-medium sm:block">
               {displayName}
             </span>

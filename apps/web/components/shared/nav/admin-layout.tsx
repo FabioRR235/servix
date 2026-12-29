@@ -8,6 +8,7 @@ interface AdminLayoutProps {
   businessName?: string;
   logoUrl?: string | null;
   userName?: string | null;
+  userImage?: string | null;
   userRole?: SessionRole;
   onLogout?: () => void;
 }
@@ -17,6 +18,7 @@ export function AdminLayout({
   businessName,
   logoUrl,
   userName,
+  userImage,
   userRole,
   onLogout,
 }: AdminLayoutProps) {
@@ -29,6 +31,7 @@ export function AdminLayout({
           businessName={businessName}
           logoUrl={logoUrl}
           userName={userName}
+          userImage={userImage}
           onLogout={onLogout}
         />
 

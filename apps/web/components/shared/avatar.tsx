@@ -1,16 +1,16 @@
-import { cn } from "@/lib/utils"
-import Image from "next/image"
+"use client"
 
+import { useState } from "react"
+import { cn } from "@/lib/utils"
 
 type AvatarSize = "sm" | "md" | "lg"
 
 interface AvatarProps {
   nome: string
-  src?: string
+  src?: string | null
   size?: AvatarSize
   className?: string
 }
-
 
 const sizeClasses: Record<AvatarSize, string> = {
   sm: "size-7 text-xs",
@@ -18,9 +18,9 @@ const sizeClasses: Record<AvatarSize, string> = {
   lg: "size-14 text-lg",
 }
 
-
 function getInitials(nome: string): string {
-  const partes = nome.trim().split(/\s+/)
+  const partes = nome.trim().split(/\s+/).filter(Boolean)
+  if (partes.length === 0) return "?"
   if (partes.length === 1) {
     return partes[0].slice(0, 2).toUpperCase()
   }
@@ -49,10 +49,11 @@ function getColorFromName(nome: string): string {
   return PALETTE[hash % PALETTE.length]
 }
 
-
 export function Avatar({ nome, src, size = "md", className }: AvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const initials = getInitials(nome)
   const bgColor = getColorFromName(nome)
+  const showImage = Boolean(src && src !== failedSrc)
 
   const base = cn(
     "relative inline-flex shrink-0 items-center justify-center",
@@ -62,18 +63,18 @@ export function Avatar({ nome, src, size = "md", className }: AvatarProps) {
     className
   )
 
-  if (src) {
+  if (showImage && src) {
     return (
       <span className={base}>
-        <Image
+        <span aria-hidden>{initials}</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={src}
           alt={nome}
+          referrerPolicy="no-referrer"
           className="absolute inset-0 h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = "none"
-          }}
+          onError={() => setFailedSrc(src)}
         />
-        <span aria-hidden>{initials}</span>
       </span>
     )
   }

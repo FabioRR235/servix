@@ -54,6 +54,7 @@ model User {
   name         String
   email        String           @unique
   phone        String?
+  image        String?
   passwordHash         String?
   isSuperAdmin         Boolean          @default(false)
   emailVerifiedAt      DateTime?

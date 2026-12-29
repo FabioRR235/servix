@@ -18,6 +18,12 @@
       "path": "/api/cron/reconcile-billing",
       "requestMethod": "POST",
       "timezone": "America/Sao_Paulo"
+    },
+    "cleanup-invites": {
+      "schedule": "0 4 * * *",
+      "path": "/api/cron/cleanup-invites",
+      "requestMethod": "POST",
+      "timezone": "America/Sao_Paulo"
     }
   }
 }
