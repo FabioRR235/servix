@@ -3,14 +3,8 @@ import { z } from "zod";
 import { handleSessionError, requireSuperAdmin } from "@/lib/auth-session";
 import { rawDb } from "@/lib/db";
 
-const updateBusinessSubscriptionSchema = z.object({
-  isActive: z.boolean().optional(),
-  plan: z.string().trim().min(2).max(40).optional(),
-  planId: z.string().min(1).nullable().optional(),
-  subscriptionStatus: z
-    .enum(["TRIAL", "FREE", "ACTIVE", "PAST_DUE", "CANCELED", "SUSPENDED"])
-    .optional(),
-  trialEndsAt: z.string().datetime().nullable().optional(),
+const updateBusinessSuspensionSchema = z.object({
+  isActive: z.boolean(),
 });
 
 type Params = {
@@ -23,7 +17,7 @@ export async function PATCH(req: Request, { params }: Params) {
     const { id } = await params;
 
     const body = await req.json().catch(() => null);
-    const parsed = updateBusinessSubscriptionSchema.safeParse(body);
+    const parsed = updateBusinessSuspensionSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -41,6 +35,7 @@ export async function PATCH(req: Request, { params }: Params) {
         planId: true,
         subscriptionStatus: true,
         trialEndsAt: true,
+        currentPeriodEnd: true,
       },
     });
 
@@ -48,17 +43,10 @@ export async function PATCH(req: Request, { params }: Params) {
       return NextResponse.json({ error: "Negócio não encontrado" }, { status: 404 });
     }
 
-    const data: Record<string, unknown> = { ...parsed.data };
-    if (parsed.data.trialEndsAt !== undefined) {
-      data.trialEndsAt = parsed.data.trialEndsAt
-        ? new Date(parsed.data.trialEndsAt)
-        : null;
-    }
-
     const updated = await rawDb.$transaction(async (tx) => {
       const biz = await tx.business.update({
         where: { id },
-        data,
+        data: { isActive: parsed.data.isActive },
         select: {
           id: true,
           name: true,
@@ -68,13 +56,16 @@ export async function PATCH(req: Request, { params }: Params) {
           planId: true,
           subscriptionStatus: true,
           trialEndsAt: true,
+          currentPeriodEnd: true,
         },
       });
 
       await tx.auditLog.create({
         data: {
           actorUserId: admin.userId,
-          action: "SUPER_ADMIN_UPDATE_BUSINESS",
+          action: parsed.data.isActive
+            ? "SUPER_ADMIN_REACTIVATE_BUSINESS"
+            : "SUPER_ADMIN_SUSPEND_BUSINESS",
           targetType: "Business",
           targetId: id,
           before: before as never,

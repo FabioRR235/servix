@@ -23,6 +23,7 @@ export async function GET() {
           plan: true,
           subscriptionStatus: true,
           trialEndsAt: true,
+          currentPeriodEnd: true,
           createdAt: true,
           members: {
             where: { role: "ADMIN", isActive: true },
@@ -67,6 +68,7 @@ export async function GET() {
       plan: b.plan,
       subscriptionStatus: b.subscriptionStatus,
       trialEndsAt: b.trialEndsAt,
+      currentPeriodEnd: b.currentPeriodEnd,
       createdAt: b.createdAt,
       owner: b.members[0]?.user ?? null,
       counts: b._count,

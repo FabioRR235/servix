@@ -37,6 +37,7 @@ type SuperAdminBusiness = {
   plan: string;
   subscriptionStatus: SubscriptionStatus;
   trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
   createdAt: string;
   owner: {
     name: string;
@@ -120,20 +121,13 @@ export default function SuperAdminPage() {
     });
   }, [businesses, search, statusFilter]);
 
-  async function updateBusiness(
-    id: string,
-    payload: {
-      isActive?: boolean;
-      plan?: string;
-      subscriptionStatus?: SubscriptionStatus;
-    },
-  ) {
+  async function toggleBusinessSuspension(id: string, isActive: boolean) {
     try {
       setUpdatingId(id);
       const res = await fetch(`/api/super-admin/businesses/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ isActive }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -147,13 +141,13 @@ export default function SuperAdminPage() {
             ? {
                 ...item,
                 isActive: data.isActive,
-                plan: data.plan,
-                subscriptionStatus: data.subscriptionStatus,
               }
             : item,
         ),
       );
-      toast.success("Negócio atualizado!");
+      toast.success(
+        isActive ? "Negócio reativado!" : "Negócio suspenso administrativamente!",
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -359,40 +353,27 @@ export default function SuperAdminPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label={`Plano de ${b.name}`}
-                      value={b.plan}
-                      disabled={updatingId === b.id}
-                      onChange={(e) =>
-                        void updateBusiness(b.id, { plan: e.target.value })
-                      }
-                      className="h-9 rounded-lg border border-border bg-background px-2.5 text-xs font-medium"
-                    >
-                      <option value="TRIAL">Plano TRIAL</option>
-                      <option value="STARTER">Plano STARTER</option>
-                      <option value="PRO">Plano PRO</option>
-                    </select>
-
-                    <select
-                      aria-label={`Status assinatura de ${b.name}`}
-                      value={b.subscriptionStatus}
-                      disabled={updatingId === b.id}
-                      onChange={(e) =>
-                        void updateBusiness(b.id, {
-                          subscriptionStatus: e.target
-                            .value as SubscriptionStatus,
-                          isActive: e.target.value !== "SUSPENDED" && e.target.value !== "CANCELED",
-                        })
-                      }
-                      className="h-9 rounded-lg border border-border bg-background px-2.5 text-xs font-medium"
-                    >
-                      <option value="TRIAL">Trial</option>
-                      <option value="ACTIVE">Ativo (Pago)</option>
-                      <option value="PAST_DUE">Em atraso</option>
-                      <option value="SUSPENDED">Suspenso</option>
-                      <option value="CANCELED">Cancelado</option>
-                    </select>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-col items-end gap-0.5 text-right text-xs">
+                      <span className="font-medium text-foreground">
+                        Plano: {b.plan}
+                      </span>
+                      <span className="text-muted-foreground">
+                        Assinatura: {STATUS_LABELS[b.subscriptionStatus]}
+                      </span>
+                      <span className="text-muted-foreground">
+                        Renovação:{" "}
+                        {b.currentPeriodEnd
+                          ? new Date(b.currentPeriodEnd).toLocaleDateString(
+                              "pt-BR",
+                            )
+                          : b.trialEndsAt
+                            ? `Trial até ${new Date(
+                                b.trialEndsAt,
+                              ).toLocaleDateString("pt-BR")}`
+                            : "—"}
+                      </span>
+                    </div>
 
                     <Button
                       type="button"
@@ -400,12 +381,7 @@ export default function SuperAdminPage() {
                       variant={b.isActive ? "outline" : "default"}
                       disabled={updatingId === b.id}
                       onClick={() =>
-                        void updateBusiness(b.id, {
-                          isActive: !b.isActive,
-                          subscriptionStatus: !b.isActive
-                            ? "ACTIVE"
-                            : "SUSPENDED",
-                        })
+                        void toggleBusinessSuspension(b.id, !b.isActive)
                       }
                       className="cursor-pointer"
                     >

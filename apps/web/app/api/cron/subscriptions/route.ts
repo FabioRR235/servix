@@ -12,16 +12,14 @@ export async function POST(req: Request) {
 
   const now = new Date();
 
-  const [downgradedTrials, suspendedPastDue, downgradedCanceled] = await Promise.all([
+  const [suspendedTrials, suspendedPastDue, suspendedCanceled] = await Promise.all([
     rawDb.business.updateMany({
       where: {
         subscriptionStatus: "TRIAL",
         trialEndsAt: { lte: now },
       },
       data: {
-        subscriptionStatus: "FREE",
-        plan: "FREE",
-        planId: null,
+        subscriptionStatus: "SUSPENDED",
       },
     }),
     rawDb.business.updateMany({
@@ -39,9 +37,7 @@ export async function POST(req: Request) {
         currentPeriodEnd: { lte: now },
       },
       data: {
-        subscriptionStatus: "FREE",
-        plan: "FREE",
-        planId: null,
+        subscriptionStatus: "SUSPENDED",
       },
     }),
   ]);
@@ -81,9 +77,9 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({
-    downgradedTrials: downgradedTrials.count,
+    suspendedTrials: suspendedTrials.count,
     suspendedPastDue: suspendedPastDue.count,
-    downgradedCanceled: downgradedCanceled.count,
+    suspendedCanceled: suspendedCanceled.count,
     notifiedTrials: endingSoon.length,
   });
 }

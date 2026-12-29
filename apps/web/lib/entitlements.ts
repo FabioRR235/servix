@@ -9,7 +9,7 @@ export type PlanLimits = {
   allowCustomTheme: boolean;
 };
 
-export type EffectiveTier = "TRIAL" | "FREE" | "PAID" | "PAST_DUE" | "SUSPENDED";
+export type EffectiveTier = "TRIAL" | "PAID" | "PAST_DUE" | "SUSPENDED";
 
 export type Entitlements = PlanLimits & {
   effectiveTier: EffectiveTier;
@@ -29,16 +29,16 @@ export type BusinessSubscriptionSnapshot = {
 };
 
 const TRIAL_LIMITS: PlanLimits = {
-  maxProfessionals: 5,
-  maxMonthlyAppointments: 500,
+  maxProfessionals: Number.MAX_SAFE_INTEGER,
+  maxMonthlyAppointments: Number.MAX_SAFE_INTEGER,
   allowTeam: true,
   allowFinancial: true,
   allowCustomTheme: true,
 };
 
-const FREE_LIMITS: PlanLimits = {
-  maxProfessionals: 1,
-  maxMonthlyAppointments: 30,
+const SUSPENDED_LIMITS: PlanLimits = {
+  maxProfessionals: 0,
+  maxMonthlyAppointments: 0,
   allowTeam: false,
   allowFinancial: false,
   allowCustomTheme: false,
@@ -80,9 +80,7 @@ export function getEntitlements(
 ): Entitlements {
   if (business.isActive === false || business.subscriptionStatus === "SUSPENDED") {
     return {
-      ...FREE_LIMITS,
-      maxProfessionals: 0,
-      maxMonthlyAppointments: 0,
+      ...SUSPENDED_LIMITS,
       effectiveTier: "SUSPENDED",
       canWriteAdmin: false,
       canAcceptPublicBookings: false,
@@ -93,10 +91,10 @@ export function getEntitlements(
     const expired = business.trialEndsAt !== null && business.trialEndsAt <= now;
     if (expired) {
       return {
-        ...FREE_LIMITS,
-        effectiveTier: "FREE",
-        canWriteAdmin: true,
-        canAcceptPublicBookings: true,
+        ...SUSPENDED_LIMITS,
+        effectiveTier: "SUSPENDED",
+        canWriteAdmin: false,
+        canAcceptPublicBookings: false,
       };
     }
     return {
@@ -109,14 +107,13 @@ export function getEntitlements(
 
   if (business.subscriptionStatus === "FREE") {
     return {
-      ...FREE_LIMITS,
-      effectiveTier: "FREE",
-      canWriteAdmin: true,
-      canAcceptPublicBookings: true,
+      ...SUSPENDED_LIMITS,
+      effectiveTier: "SUSPENDED",
+      canWriteAdmin: false,
+      canAcceptPublicBookings: false,
     };
   }
 
-  // Only fall back to FREE via legacy `business.plan` string if there is no valid paid planId/status.
   const hasPaidSubscriptionState =
     business.subscriptionStatus === "ACTIVE" ||
     business.subscriptionStatus === "PAST_DUE" ||
@@ -126,10 +123,10 @@ export function getEntitlements(
 
   if (business.plan === "FREE" && !business.planId && !hasPaidSubscriptionState) {
     return {
-      ...FREE_LIMITS,
-      effectiveTier: "FREE",
-      canWriteAdmin: true,
-      canAcceptPublicBookings: true,
+      ...SUSPENDED_LIMITS,
+      effectiveTier: "SUSPENDED",
+      canWriteAdmin: false,
+      canAcceptPublicBookings: false,
     };
   }
 
@@ -138,10 +135,10 @@ export function getEntitlements(
       business.currentPeriodEnd !== null && business.currentPeriodEnd > now;
     if (!stillInPaidPeriod) {
       return {
-        ...FREE_LIMITS,
-        effectiveTier: "FREE",
-        canWriteAdmin: true,
-        canAcceptPublicBookings: true,
+        ...SUSPENDED_LIMITS,
+        effectiveTier: "SUSPENDED",
+        canWriteAdmin: false,
+        canAcceptPublicBookings: false,
       };
     }
   }
