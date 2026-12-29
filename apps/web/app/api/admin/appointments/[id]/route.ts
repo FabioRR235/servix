@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { handleSessionError, requireNoPendingCashClosing, requireSession } from "@/lib/auth-session";
+import {
+  businessDateStringToDbDate,
+  getBusinessDateString,
+} from "@/lib/cash-closing";
 import { scopedDb } from "@/lib/db";
 import { loadBusinessEntitlements, requireActiveBusiness } from "@/lib/entitlements";
 import { enqueueEmail } from "@/lib/mail";
@@ -34,7 +38,10 @@ export async function PATCH(req: Request, { params }: Params) {
     }
 
     const db = scopedDb(session.businessId);
-    const existing = await db.appointment.findUnique({ where: { id } });
+    const existing = await db.appointment.findUnique({
+      where: { id },
+      include: { cashClosingItem: { select: { id: true } } },
+    });
     if (!existing) {
       return NextResponse.json(
         { error: "Agendamento não encontrado" },
@@ -44,6 +51,25 @@ export async function PATCH(req: Request, { params }: Params) {
 
     if (session.role === "STAFF" && existing.memberId !== session.memberId) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
+    }
+
+    // Block modifications to appointments belonging to a finalized cash closing
+    const appointmentDateStr = getBusinessDateString(
+      existing.startsAt,
+      session.business.timezone,
+    );
+    const dayClosing = await db.cashClosing.findFirst({
+      where: { businessDate: businessDateStringToDbDate(appointmentDateStr) },
+      select: { id: true },
+    });
+    if (existing.cashClosingItem || dayClosing) {
+      return NextResponse.json(
+        {
+          error:
+            "Este atendimento pertence a um fechamento de caixa já finalizado e não pode ser alterado sem procedimento de reabertura.",
+        },
+        { status: 409 },
+      );
     }
 
     const data: Record<string, unknown> = {};
@@ -98,13 +124,21 @@ export async function PATCH(req: Request, { params }: Params) {
           },
         }).catch((err) => console.warn("Falha ao enfileirar review_request:", err));
       } else if (parsed.data.status === "CANCELED") {
+        const formattedDate = new Intl.DateTimeFormat("pt-BR", {
+          timeZone: session.business.timezone,
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(updated.startsAt);
         await enqueueEmail({
           businessId: session.businessId,
           to: updated.client.email,
           template: "appointment_canceled",
           payload: {
             businessName: session.businessName,
-            dateLabel: updated.startsAt.toISOString(),
+            dateLabel: formattedDate,
           },
         }).catch((err) => console.warn("Falha ao enfileirar appointment_canceled:", err));
       }

@@ -53,6 +53,16 @@ export const updateScheduleSchema = z.object({
     .default([]),
 });
 
+export const cashClosingAppointmentUpdateSchema = z.object({
+  appointmentId: z.string().min(1),
+  status: z.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELED", "NO_SHOW"]),
+  paymentStatus: z.enum(["PENDING", "PAID", "WAIVED"]),
+  paymentMethod: z
+    .enum(["PIX", "CASH", "CREDIT_CARD", "DEBIT_CARD", "ON_CREDIT"])
+    .nullable()
+    .optional(),
+});
+
 export const createCashClosingSchema = z.object({
   businessDate: z
     .string()
@@ -61,4 +71,5 @@ export const createCashClosingSchema = z.object({
   startsAt: z.string().datetime().optional(),
   endsAt: z.string().datetime().optional(),
   notes: z.string().max(500).optional(),
+  updates: z.array(cashClosingAppointmentUpdateSchema).optional(),
 });
