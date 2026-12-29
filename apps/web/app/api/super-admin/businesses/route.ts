@@ -21,6 +21,12 @@ export async function GET() {
           mode: true,
           isActive: true,
           plan: true,
+          planRef: {
+            select: {
+              name: true,
+              code: true,
+            },
+          },
           subscriptionStatus: true,
           trialEndsAt: true,
           currentPeriodEnd: true,
@@ -65,7 +71,13 @@ export async function GET() {
       accentColor: b.accentColor,
       mode: b.mode,
       isActive: b.isActive,
-      plan: b.plan,
+      plan:
+        b.planRef?.name ??
+        (b.subscriptionStatus === "TRIAL"
+          ? "Trial"
+          : b.plan === "FREE"
+            ? "Sem plano"
+            : b.plan),
       subscriptionStatus: b.subscriptionStatus,
       trialEndsAt: b.trialEndsAt,
       currentPeriodEnd: b.currentPeriodEnd,

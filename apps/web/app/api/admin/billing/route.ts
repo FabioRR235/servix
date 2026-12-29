@@ -9,7 +9,7 @@ export async function GET() {
     const [entitlements, plans, business] = await Promise.all([
       loadBusinessEntitlements(session.business),
       rawDb.plan.findMany({
-        where: { isActive: true },
+        where: { isActive: true, code: { not: "FREE" } },
         orderBy: { priceCents: "asc" },
       }),
       rawDb.business.findUnique({
