@@ -15,6 +15,8 @@ type QuickFilter = "today" | "last7Days" | "month" | "custom" | "all";
 
 type PaymentFilter = "ALL" | PaymentStatus;
 
+type PaymentMethodFilter = "ALL" | PaymentMethod;
+
 function formatDateInput(date: Date) {
   return date.toLocaleDateString("en-CA");
 }
@@ -28,13 +30,15 @@ export default function FaturamentoPage() {
 
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("ALL");
 
+  const [paymentMethodFilter, setPaymentMethodFilter] =
+    useState<PaymentMethodFilter>("ALL");
+
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("today");
 
   const queryClient = useQueryClient();
   const { data: transactions = [], isLoading } = useFinancialTransactions({
     startDate: startDate || undefined,
     endDate: endDate || undefined,
-    paymentStatus: paymentFilter === "ALL" ? undefined : paymentFilter,
   });
 
   function applyToday() {
@@ -87,7 +91,7 @@ export default function FaturamentoPage() {
     );
   }
 
-  const filteredTransactions = useMemo(() => {
+  const dateFilteredTransactions = useMemo(() => {
     return transactions.filter((transaction) => {
       if (
         transaction.appointmentStatus === "CANCELLED" ||
@@ -96,20 +100,29 @@ export default function FaturamentoPage() {
         return false;
       }
 
-      const transactionDay = new Date(transaction.occurredAt).toLocaleDateString(
-        "en-CA",
-      );
+      const transactionDay =
+        transaction.businessDate ?? transaction.occurredAt.slice(0, 10);
 
       const matchesDate =
         (!startDate || transactionDay >= startDate) &&
         (!endDate || transactionDay <= endDate);
 
+      return matchesDate;
+    });
+  }, [transactions, startDate, endDate]);
+
+  const filteredTransactions = useMemo(() => {
+    return dateFilteredTransactions.filter((transaction) => {
       const matchesPayment =
         paymentFilter === "ALL" || transaction.paymentStatus === paymentFilter;
 
-      return matchesDate && matchesPayment;
+      const matchesMethod =
+        paymentMethodFilter === "ALL" ||
+        transaction.paymentMethod === paymentMethodFilter;
+
+      return matchesPayment && matchesMethod;
     });
-  }, [transactions, startDate, endDate, paymentFilter]);
+  }, [dateFilteredTransactions, paymentFilter, paymentMethodFilter]);
 
   function formatGroupDate(date: string) {
     const [year, month, day] = date.split("-");
@@ -120,9 +133,8 @@ export default function FaturamentoPage() {
     return filteredTransactions.reduce<
       Record<string, typeof filteredTransactions>
     >((acc, transaction) => {
-      const dateKey = new Date(transaction.occurredAt).toLocaleDateString(
-        "en-CA",
-      );
+      const dateKey =
+        transaction.businessDate ?? transaction.occurredAt.slice(0, 10);
 
       if (!acc[dateKey]) {
         acc[dateKey] = [];
@@ -135,7 +147,7 @@ export default function FaturamentoPage() {
   }, [filteredTransactions]);
 
   const summary = useMemo(() => {
-    return filteredTransactions.reduce(
+    return dateFilteredTransactions.reduce(
       (acc, transaction) => {
         if (
           transaction.appointmentStatus === "CANCELLED" ||
@@ -168,7 +180,7 @@ export default function FaturamentoPage() {
         pending: 0,
       },
     );
-  }, [filteredTransactions]);
+  }, [dateFilteredTransactions]);
 
   async function handleMarkAsPaid(appointmentId: string, method: PaymentMethod) {
     try {
@@ -327,6 +339,48 @@ export default function FaturamentoPage() {
               >
                 <span className="h-2 w-2 rounded-full bg-slate-400" />
                 Dispensado
+              </button>
+            </div>
+
+            {/* Método de pagamento */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setPaymentMethodFilter("ALL")}
+                className={statusFilterStyle(paymentMethodFilter === "ALL")}
+              >
+                Todos os métodos
+              </button>
+
+              <button
+                onClick={() => setPaymentMethodFilter("PIX")}
+                className={statusFilterStyle(paymentMethodFilter === "PIX")}
+              >
+                PIX
+              </button>
+
+              <button
+                onClick={() => setPaymentMethodFilter("CASH")}
+                className={statusFilterStyle(paymentMethodFilter === "CASH")}
+              >
+                Dinheiro
+              </button>
+
+              <button
+                onClick={() => setPaymentMethodFilter("CREDIT_CARD")}
+                className={statusFilterStyle(
+                  paymentMethodFilter === "CREDIT_CARD",
+                )}
+              >
+                Crédito
+              </button>
+
+              <button
+                onClick={() => setPaymentMethodFilter("DEBIT_CARD")}
+                className={statusFilterStyle(
+                  paymentMethodFilter === "DEBIT_CARD",
+                )}
+              >
+                Débito
               </button>
             </div>
           </div>

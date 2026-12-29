@@ -53,6 +53,8 @@ export function calculateFinancialTotals(appointments: FinancialAppointmentLike[
   let waived = 0;
   let pixAmount = 0;
   let cashAmount = 0;
+  let creditAmount = 0;
+  let debitAmount = 0;
   let cardAmount = 0;
   let otherAmount = 0;
 
@@ -74,10 +76,11 @@ export function calculateFinancialTotals(appointments: FinancialAppointmentLike[
       received += total;
       if (appt.paymentMethod === "PIX") pixAmount += total;
       else if (appt.paymentMethod === "CASH") cashAmount += total;
-      else if (
-        appt.paymentMethod === "CREDIT_CARD" ||
-        appt.paymentMethod === "DEBIT_CARD"
-      ) {
+      else if (appt.paymentMethod === "CREDIT_CARD") {
+        creditAmount += total;
+        cardAmount += total;
+      } else if (appt.paymentMethod === "DEBIT_CARD") {
+        debitAmount += total;
         cardAmount += total;
       } else {
         otherAmount += total;
@@ -96,6 +99,8 @@ export function calculateFinancialTotals(appointments: FinancialAppointmentLike[
     waived: Math.round(waived * 100) / 100,
     pixAmount: Math.round(pixAmount * 100) / 100,
     cashAmount: Math.round(cashAmount * 100) / 100,
+    creditAmount: Math.round(creditAmount * 100) / 100,
+    debitAmount: Math.round(debitAmount * 100) / 100,
     cardAmount: Math.round(cardAmount * 100) / 100,
     otherAmount: Math.round(otherAmount * 100) / 100,
   };

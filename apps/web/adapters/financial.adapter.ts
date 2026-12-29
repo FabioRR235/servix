@@ -1,10 +1,79 @@
 import type {
   Appointment,
+  AppointmentStatus,
   Client,
   FinancialFilters,
   FinancialSummary,
   FinancialTransaction,
+  PaymentMethod,
+  PaymentStatus,
 } from "@/types";
+
+export type CashClosingApiItem = {
+  id: string;
+  appointmentId: string;
+  clientName: string;
+  serviceNames: string[];
+  appointmentStatus: string;
+  paymentStatus: string;
+  paymentMethod: string | null;
+  amount: number;
+  startsAt: string;
+};
+
+export type CashClosingApiRecord = {
+  id: string;
+  businessDate: string;
+  items: CashClosingApiItem[];
+};
+
+function normalizeAppointmentStatus(status: string): AppointmentStatus {
+  if (status === "CANCELED") return "CANCELLED";
+  return status as AppointmentStatus;
+}
+
+export function cashClosingsToFinancialTransactions(
+  closings: CashClosingApiRecord[],
+): FinancialTransaction[] {
+  const seenAppointmentIds = new Set<string>();
+  const transactions: FinancialTransaction[] = [];
+
+  for (const closing of closings) {
+    for (const item of closing.items) {
+      if (seenAppointmentIds.has(item.appointmentId)) {
+        continue;
+      }
+      const normalizedStatus = normalizeAppointmentStatus(item.appointmentStatus);
+      if (normalizedStatus === "CANCELLED" || normalizedStatus === "NO_SHOW") {
+        continue;
+      }
+
+      seenAppointmentIds.add(item.appointmentId);
+
+      transactions.push({
+        id: `closing-item-${item.id}`,
+        appointmentId: item.appointmentId,
+        clientId: "",
+        clientName: item.clientName || "Cliente",
+        serviceNames: item.serviceNames,
+        type: "APPOINTMENT_REVENUE",
+        appointmentStatus: normalizedStatus,
+        paymentStatus: item.paymentStatus as PaymentStatus,
+        paymentMethod: (item.paymentMethod as PaymentMethod | null) ?? undefined,
+        amount: Number(item.amount),
+        occurredAt: item.startsAt,
+        businessDate: closing.businessDate,
+        cashClosingId: closing.id,
+        paidAt:
+          normalizedStatus === "COMPLETED" && item.paymentStatus === "PAID"
+            ? item.startsAt
+            : undefined,
+      });
+    }
+  }
+
+  return transactions;
+}
 
 export function appointmentsToFinancialTransactions(
   appointments: Appointment[],
@@ -55,11 +124,15 @@ export function filterFinancialTransactions(
       return false;
     }
 
-    const transactionDate = transaction.occurredAt.slice(0, 10);
+    const transactionDate =
+      transaction.businessDate ?? transaction.occurredAt.slice(0, 10);
 
     if (filters.startDate && transactionDate < filters.startDate) return false;
     if (filters.endDate && transactionDate > filters.endDate) return false;
     if (filters.paymentStatus && transaction.paymentStatus !== filters.paymentStatus) {
+      return false;
+    }
+    if (filters.paymentMethod && transaction.paymentMethod !== filters.paymentMethod) {
       return false;
     }
     if (filters.clientId && transaction.clientId !== filters.clientId) return false;
