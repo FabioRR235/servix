@@ -95,33 +95,47 @@ export async function POST(req: Request) {
         if (already?.processedAt) return;
 
         if (businessId) {
-          if (preapproval.status === "authorized") {
-            await tx.business.update({
-              where: { id: businessId },
-              data: {
-                subscriptionStatus: "ACTIVE",
-                mpPreapprovalId: preapproval.id,
-                currentPeriodEnd: nextPeriodEnd,
-                gracePeriodEndsAt: null,
-                cancelAtPeriodEnd: false,
-                ...(matchedPlan
-                  ? { plan: matchedPlan.code, planId: matchedPlan.id }
-                  : {}),
-              },
-            });
-          } else if (preapproval.status === "cancelled") {
-            await tx.business.update({
-              where: { id: businessId },
-              data: {
-                subscriptionStatus: "CANCELED",
-                cancelAtPeriodEnd: true,
-              },
-            });
-          } else if (preapproval.status === "paused") {
-            await tx.business.update({
-              where: { id: businessId },
-              data: { subscriptionStatus: "SUSPENDED" },
-            });
+          const currentBiz = await tx.business.findUnique({
+            where: { id: businessId },
+            select: { mpPreapprovalId: true, subscriptionStatus: true },
+          });
+
+          const isStalePreapproval =
+            currentBiz !== null &&
+            currentBiz.mpPreapprovalId !== null &&
+            currentBiz.mpPreapprovalId !== preapproval.id &&
+            currentBiz.subscriptionStatus === "ACTIVE" &&
+            (preapproval.status === "cancelled" || preapproval.status === "paused");
+
+          if (!isStalePreapproval) {
+            if (preapproval.status === "authorized") {
+              await tx.business.update({
+                where: { id: businessId },
+                data: {
+                  subscriptionStatus: "ACTIVE",
+                  mpPreapprovalId: preapproval.id,
+                  currentPeriodEnd: nextPeriodEnd,
+                  gracePeriodEndsAt: null,
+                  cancelAtPeriodEnd: false,
+                  ...(matchedPlan
+                    ? { plan: matchedPlan.code, planId: matchedPlan.id }
+                    : {}),
+                },
+              });
+            } else if (preapproval.status === "cancelled") {
+              await tx.business.update({
+                where: { id: businessId },
+                data: {
+                  subscriptionStatus: "CANCELED",
+                  cancelAtPeriodEnd: true,
+                },
+              });
+            } else if (preapproval.status === "paused") {
+              await tx.business.update({
+                where: { id: businessId },
+                data: { subscriptionStatus: "SUSPENDED" },
+              });
+            }
           }
         }
 

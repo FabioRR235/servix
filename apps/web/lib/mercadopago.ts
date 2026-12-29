@@ -47,6 +47,53 @@ export type MpAuthorizedPayment = {
   date_created?: string;
 };
 
+export type MpPreapprovalPlan = {
+  id: string;
+  reason: string;
+  status: string;
+  back_url?: string;
+  auto_recurring?: {
+    frequency: number;
+    frequency_type: string;
+    transaction_amount: number;
+    currency_id: string;
+  };
+};
+
+export async function createMpPreapprovalPlan(params: {
+  reason: string;
+  transactionAmount: number;
+  backUrl: string;
+}): Promise<MpPreapprovalPlan> {
+  // Never include free_trial here: Servix controls the 14-day trial internally.
+  return mpFetch<MpPreapprovalPlan>("/preapproval_plan", {
+    method: "POST",
+    body: JSON.stringify({
+      reason: params.reason,
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: "months",
+        transaction_amount: params.transactionAmount,
+        currency_id: "BRL",
+      },
+      back_url: params.backUrl,
+    }),
+  });
+}
+
+export async function getMpPreapprovalPlan(id: string): Promise<MpPreapprovalPlan> {
+  return mpFetch<MpPreapprovalPlan>(`/preapproval_plan/${encodeURIComponent(id)}`);
+}
+
+export async function searchMpPreapprovalPlans(
+  offset = 0,
+  limit = 50,
+): Promise<{ results: MpPreapprovalPlan[] }> {
+  return mpFetch<{ results: MpPreapprovalPlan[] }>(
+    `/preapproval_plan/search?offset=${offset}&limit=${limit}`,
+  );
+}
+
 export async function createMpPreapproval(params: {
   reason: string;
   payerEmail: string;
