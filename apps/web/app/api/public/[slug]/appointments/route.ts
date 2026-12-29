@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
+  calcularDuracaoTotal,
   calcularHorarios,
   isValidCalendarDate,
   isWithinBookingWindow,
@@ -125,10 +126,7 @@ export async function POST(req: Request, { params }: Params) {
             throw new Error("SERVICE_NOT_FOUND");
           }
 
-          const totalDuration = services.reduce(
-            (sum, s) => sum + s.durationMinutes,
-            0,
-          );
+          const totalDuration = calcularDuracaoTotal(services);
 
           let targetMemberId = memberId;
           if (targetMemberId) {

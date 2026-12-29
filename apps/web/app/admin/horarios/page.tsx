@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 
 import { InfoRapidas } from "@/components/horarios/Inforapidas";
+import { IntervalSelector } from "@/components/horarios/Intervalselector";
 import { DayList } from "@/components/horarios/DayList";
 import { BlockedDates } from "@/components/horarios/BlockedDates";
 import {
@@ -408,7 +409,7 @@ export default function HorariosPage() {
       />
 
       {/* Interval selector */}
-      {/* <IntervalSelector value={intervalMins} onChange={setIntervalMins} /> */}
+      <IntervalSelector value={intervalMins} onChange={setIntervalMins} />
 
       {/* Day list */}
       <DayList
