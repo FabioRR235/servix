@@ -64,6 +64,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           businessName={business?.name}
           logoUrl={resolveLogoUrl(business?.logoKey)}
           userName={session?.user?.name}
+          userImage={session?.user?.image}
           userRole={session?.user?.role}
         >
           {children}

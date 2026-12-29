@@ -114,6 +114,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: user.id,
           name: user.name,
           email: user.email,
+          image: user.image,
           memberId: membership?.id ?? "",
           businessId: membership?.business.id ?? "",
           businessSlug: membership?.business.slug ?? "",
@@ -133,6 +134,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             (profile as { email_verified?: boolean } | undefined)?.email_verified,
           ),
           name: profile?.name ?? user?.name,
+          image:
+            (profile as { picture?: string } | undefined)?.picture ??
+            user?.image ??
+            null,
           providerAccountId: account.providerAccountId,
         };
         const teamResult = await resolveGoogleTeamUser(googleInput);
@@ -154,6 +159,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.userId = user.id;
+        token.image = user.image ?? null;
         token.memberId = user.memberId;
         token.businessId = user.businessId;
         token.businessSlug = user.businessSlug;
@@ -188,6 +194,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user && token.userId) {
         session.user.id = String(token.userId);
+        session.user.image = token.image ? String(token.image) : null;
         session.user.memberId = String(token.memberId);
         session.user.businessId = String(token.businessId);
         session.user.businessSlug = String(token.businessSlug);
