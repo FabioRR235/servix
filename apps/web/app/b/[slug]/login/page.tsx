@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { z } from "zod";
@@ -10,6 +11,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/shared/form-field";
+import { LEGAL_LINKS } from "@/components/shared/navigation/PublicNavigation";
 import { useAuthStore } from "@/store/auth.store";
 
 type Errors = {
@@ -247,6 +249,21 @@ export default function BusinessClientLoginPage() {
               Agendar sem login
             </Button>
           </form>
+
+          <nav
+            aria-label="Links institucionais"
+            className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+          >
+            {LEGAL_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="hover:text-primary transition"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
     </div>

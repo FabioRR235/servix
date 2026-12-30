@@ -119,43 +119,8 @@ export function WelcomePage({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      {/* Header */}
-      <header className="w-full border-b border-border/70 bg-background/90 backdrop-blur-sm sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 py-2 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <Image
-              src="/logo-servix.png"
-              alt="Servix"
-              width={120}
-              height={40}
-              className="h-auto w-auto object-contain"
-              priority
-            />
-          </Link>
-
-          <nav className="flex items-center gap-2 sm:gap-3">
-            <Button
-              asChild
-              variant="ghost"
-              size="lg"
-              className="text-foreground hover:text-primary"
-            >
-              <Link href="/login">Entrar</Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              className="bg-primary text-primary-foreground hover:opacity-90"
-            >
-              <Link href="/cadastro">Criar conta</Link>
-            </Button>
-          </nav>
-        </div>
-      </header>
-
-      <main className="flex-1">
-        {/* Hero */}
+    <>
+      {/* Hero */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
             <div className="space-y-6 text-center lg:text-left">
@@ -390,42 +355,6 @@ export function WelcomePage({
             </div>
           </div>
         </section>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border/70 bg-card">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-primary">Servix</span>
-            <span>·</span>
-            <span>Agendamentos simplificados</span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/estabelecimentos"
-              className="hover:text-primary transition"
-            >
-              Estabelecimentos
-            </Link>
-            <Link href="/login" className="hover:text-primary transition">
-              Entrar
-            </Link>
-            <Link href="/cadastro" className="hover:text-primary transition">
-              Criar conta
-            </Link>
-            <Link
-              href="/cadastro-negocio"
-              className="hover:text-primary transition"
-            >
-              Para estabelecimentos
-            </Link>
-            <Link href="/adminLogin" className="hover:text-primary transition">
-              Painel admin
-            </Link>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </>
   );
 }
