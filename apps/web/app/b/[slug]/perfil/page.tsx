@@ -17,6 +17,14 @@ import {
 import { Avatar } from "@/components/shared/avatar";
 import { BottomNav } from "@/components/shared/nav/bottom-nav";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type PublicBusinessMeta = {
   name: string;
@@ -29,6 +37,8 @@ type ProfileAppointment = {
   endsAt: string;
   status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELED" | "NO_SHOW";
   reviewToken: string | null;
+  canCancel: boolean;
+  cancellationReason: string | null;
   professionalName: string;
   services: Array<{
     serviceName: string;
@@ -70,6 +80,9 @@ export default function BusinessPerfilPage() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState<"TODOS" | "PENDING" | "COMPLETED" | "CANCELED">("TODOS");
+  const [appointmentToCancel, setAppointmentToCancel] = useState<ProfileAppointment | null>(null);
+  const [cancelingId, setCancelingId] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -135,6 +148,49 @@ export default function BusinessPerfilPage() {
   const hasPending = (profile?.appointments ?? []).some(
     (a) => a.status === "PENDING" || a.status === "CONFIRMED",
   );
+
+  async function handleConfirmCancel() {
+    if (!appointmentToCancel) return;
+    const targetId = appointmentToCancel.id;
+
+    try {
+      setCancelingId(targetId);
+      setCancelError(null);
+
+      const res = await fetch(`/api/public/${slug}/appointments/${targetId}/cancel`, {
+        method: "POST",
+      });
+
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setCancelError(data?.error || "Não foi possível cancelar o agendamento.");
+        return;
+      }
+
+      setProfile((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          appointments: prev.appointments.map((apt) =>
+            apt.id === targetId
+              ? {
+                  ...apt,
+                  status: "CANCELED",
+                  canCancel: false,
+                  cancellationReason: "Este agendamento já foi cancelado.",
+                }
+              : apt,
+          ),
+        };
+      });
+      setAppointmentToCancel(null);
+    } catch {
+      setCancelError("Erro de conexão ao cancelar o agendamento. Tente novamente.");
+    } finally {
+      setCancelingId(null);
+    }
+  }
 
   if (loading) {
     return (
@@ -292,6 +348,34 @@ export default function BusinessPerfilPage() {
                           </span>
                         )}
                       </div>
+
+                      {(apt.status === "PENDING" || apt.status === "CONFIRMED") && (
+                        <div className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                          {apt.canCancel ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="cursor-pointer border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
+                              disabled={cancelingId === apt.id}
+                              onClick={() => {
+                                setCancelError(null);
+                                setAppointmentToCancel(apt);
+                              }}
+                            >
+                              {cancelingId === apt.id && (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              )}
+                              Cancelar agendamento
+                            </Button>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              {apt.cancellationReason ||
+                                "Não é mais possível cancelar este agendamento."}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -300,6 +384,70 @@ export default function BusinessPerfilPage() {
           </section>
         </div>
       </div>
+
+      <Dialog
+        open={Boolean(appointmentToCancel)}
+        onOpenChange={(open) => {
+          if (!open && !cancelingId) {
+            setAppointmentToCancel(null);
+            setCancelError(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancelar agendamento</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja cancelar este agendamento? Essa ação não poderá ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+
+          {appointmentToCancel && (
+            <div className="rounded-xl border bg-muted/40 p-3 text-sm">
+              <p className="font-medium">
+                {appointmentToCancel.services.map((s) => s.serviceName).join(", ") || "Serviço"}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                {new Date(appointmentToCancel.startsAt).toLocaleDateString("pt-BR")} às{" "}
+                {new Date(appointmentToCancel.startsAt).toLocaleTimeString("pt-BR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+              <p className="text-muted-foreground">
+                Profissional: {appointmentToCancel.professionalName}
+              </p>
+            </div>
+          )}
+
+          {cancelError && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{cancelError}</p>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={Boolean(cancelingId)}
+              onClick={() => {
+                setAppointmentToCancel(null);
+                setCancelError(null);
+              }}
+            >
+              Manter agendamento
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={Boolean(cancelingId)}
+              onClick={handleConfirmCancel}
+            >
+              {cancelingId && <Loader2 className="size-4 animate-spin" />}
+              Confirmar cancelamento
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <BottomNav
         basePath={`/b/${slug}`}
