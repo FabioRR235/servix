@@ -91,10 +91,14 @@ export async function GET(req: Request, { params }: Params) {
     durationMinutes = calcularDuracaoTotal(services);
   }
 
-  let memberId = requestedMemberId;
-  if (memberId) {
+  let eligibleMembers: Array<{
+    id: string;
+    memberServices: Array<{ serviceId: string }>;
+  }> = [];
+
+  if (requestedMemberId) {
     const member = await db.businessMember.findFirst({
-      where: { id: memberId, isActive: true, canAcceptAppointments: true },
+      where: { id: requestedMemberId, isActive: true, canAcceptAppointments: true },
       select: {
         id: true,
         memberServices: { select: { serviceId: true } },
@@ -106,52 +110,88 @@ export async function GET(req: Request, { params }: Params) {
         { status: 400 },
       );
     }
-    if (serviceIdsParam.length > 0 && member.memberServices.length > 0) {
-      const supported = new Set(member.memberServices.map((ms) => ms.serviceId));
-      const servesAll = serviceIdsParam.every((sid) => supported.has(sid));
-      if (!servesAll) {
-        return NextResponse.json({ date, memberId, slots: [] });
-      }
-    }
+    eligibleMembers = [member];
   } else {
-    const defaultMember = await db.businessMember.findFirst({
+    eligibleMembers = await db.businessMember.findMany({
       where: { isActive: true, canAcceptAppointments: true },
       orderBy: { createdAt: "asc" },
-      select: { id: true },
+      select: {
+        id: true,
+        memberServices: { select: { serviceId: true } },
+      },
     });
-    memberId = defaultMember?.id ?? null;
   }
 
-  if (!memberId) {
-    return NextResponse.json({ slots: [] });
+  if (serviceIdsParam.length > 0) {
+    eligibleMembers = eligibleMembers.filter((member) => {
+      if (member.memberServices.length === 0) return true;
+      const supported = new Set(member.memberServices.map((ms) => ms.serviceId));
+      return serviceIdsParam.every((sid) => supported.has(sid));
+    });
   }
 
+  if (eligibleMembers.length === 0) {
+    return NextResponse.json({
+      date,
+      memberId: requestedMemberId ?? null,
+      slots: [],
+    });
+  }
+
+  const eligibleMemberIds = eligibleMembers.map((m) => m.id);
   const dayStartUtc = zonedDateTimeToUtc(date, "00:00", business.timezone);
   const dayEndUtc = new Date(dayStartUtc.getTime() + 24 * 60 * 60_000);
 
   const [schedules, breaks, blockedDates, appointments] = await Promise.all([
-    db.scheduleConfig.findMany({ where: { memberId } }),
-    db.break.findMany({ where: { memberId } }),
-    db.blockedDate.findMany({ where: { memberId } }),
+    db.scheduleConfig.findMany({ where: { memberId: { in: eligibleMemberIds } } }),
+    db.break.findMany({ where: { memberId: { in: eligibleMemberIds } } }),
+    db.blockedDate.findMany({ where: { memberId: { in: eligibleMemberIds } } }),
     db.appointment.findMany({
       where: {
-        memberId,
+        memberId: { in: eligibleMemberIds },
         startsAt: { lt: dayEndUtc },
         endsAt: { gt: dayStartUtc },
       },
-      select: { startsAt: true, endsAt: true, status: true, pendingExpiresAt: true },
+      select: {
+        memberId: true,
+        startsAt: true,
+        endsAt: true,
+        status: true,
+        pendingExpiresAt: true,
+      },
     }),
   ]);
 
-  const slots = calcularHorarios({
-    date,
-    durationMinutes,
-    timezone: business.timezone,
-    schedules,
-    breaks,
-    blockedDates: blockedDates.map((b) => b.date.toISOString().slice(0, 10)),
-    existingAppointments: appointments,
-  });
+  const availableSlots = new Set<string>();
 
-  return NextResponse.json({ date, memberId, slots });
+  for (const member of eligibleMembers) {
+    const memberSchedules = schedules.filter((s) => s.memberId === member.id);
+    const memberBreaks = breaks.filter((b) => b.memberId === member.id);
+    const memberBlockedDates = blockedDates
+      .filter((b) => b.memberId === member.id)
+      .map((b) => b.date.toISOString().slice(0, 10));
+    const memberAppointments = appointments.filter((a) => a.memberId === member.id);
+
+    const memberSlots = calcularHorarios({
+      date,
+      durationMinutes,
+      timezone: business.timezone,
+      schedules: memberSchedules,
+      breaks: memberBreaks,
+      blockedDates: memberBlockedDates,
+      existingAppointments: memberAppointments,
+    });
+
+    for (const slot of memberSlots) {
+      availableSlots.add(slot);
+    }
+  }
+
+  const slots = Array.from(availableSlots).sort();
+
+  return NextResponse.json({
+    date,
+    memberId: requestedMemberId ?? null,
+    slots,
+  });
 }

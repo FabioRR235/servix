@@ -209,17 +209,9 @@ export function calcularHorarios(input: CalculateAvailabilityInput): string[] {
       end: parseTimeToMinutes(b.endTime),
     }));
 
-  const activeAppointments = existingAppointments.filter((a) => {
-    if (a.status === "CANCELED" || a.status === "NO_SHOW") return false;
-    if (
-      a.status === "PENDING" &&
-      a.pendingExpiresAt &&
-      a.pendingExpiresAt <= now
-    ) {
-      return false;
-    }
-    return true;
-  });
+  const activeAppointments = existingAppointments.filter(
+    (a) => a.status !== "CANCELED" && a.status !== "NO_SHOW",
+  );
 
   const slots: string[] = [];
 
