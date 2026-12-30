@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Store } from "lucide-react";
 import { rawDb } from "@/lib/db";
@@ -19,41 +18,7 @@ export default async function EstabelecimentosPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <header className="w-full border-b border-border/70 bg-background/90 backdrop-blur-sm sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <Image
-              src="/logo-servix.png"
-              alt="Servix"
-              width={120}
-              height={40}
-              className="h-9 w-auto object-contain"
-              priority
-            />
-          </Link>
-
-          <nav className="flex items-center gap-2 sm:gap-3">
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="text-foreground hover:text-primary"
-            >
-              <Link href="/login">Entrar</Link>
-            </Button>
-            <Button
-              asChild
-              size="sm"
-              className="bg-primary text-primary-foreground hover:opacity-90"
-            >
-              <Link href="/cadastro">Criar conta</Link>
-            </Button>
-          </nav>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="max-w-2xl mb-10">
           <h1 className="text-3xl sm:text-4xl font-bold text-primary mb-2">
             Encontre um estabelecimento
@@ -116,7 +81,6 @@ export default async function EstabelecimentosPage() {
             })}
           </div>
         )}
-      </main>
     </div>
   );
 }
