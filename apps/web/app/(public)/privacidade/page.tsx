@@ -5,7 +5,7 @@ export const metadata = {
 
 export default function PrivacidadePage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12 text-foreground">
+    <article className="mx-auto max-w-3xl px-6 py-12 text-foreground">
       <div className="mb-8 space-y-2">
         <p className="text-sm text-muted-foreground">Versão 1.0 • Última atualização: 21/12/2026</p>
         <h1 className="text-3xl font-bold tracking-tight">Política de Privacidade</h1>
@@ -45,6 +45,6 @@ export default function PrivacidadePage() {
           </p>
         </section>
       </div>
-    </main>
+    </article>
   );
 }
