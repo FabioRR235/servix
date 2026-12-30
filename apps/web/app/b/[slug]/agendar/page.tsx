@@ -42,6 +42,7 @@ type PublicService = {
 type PublicMember = {
   id: string;
   name: string;
+  imageUrl?: string | null;
   role: string;
   serviceIds: string[];
   openDays?: number[];
@@ -265,7 +266,7 @@ export default function PublicBookingPage() {
         setSelectedTime("");
         const qs = new URLSearchParams({
           date,
-          durationMinutes: String(totalDuration),
+          serviceIds: selectedServiceIds.join(","),
         });
         if (selectedMemberId) {
           qs.set("memberId", selectedMemberId);
@@ -282,7 +283,7 @@ export default function PublicBookingPage() {
       }
     }
     if (business) void fetchSlots();
-  }, [business, slug, date, totalDuration, selectedMemberId]);
+  }, [business, slug, date, totalDuration, selectedServiceIds, selectedMemberId]);
 
   function previousMonth() {
     if (currentMonth === 0) {
@@ -679,13 +680,25 @@ export default function PublicBookingPage() {
                     key={member.id}
                     type="button"
                     onClick={() => setSelectedMemberId(member.id)}
-                    className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                       selectedMemberId === member.id
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card text-foreground hover:border-primary"
                     }`}
                   >
-                    {member.name}
+                    {member.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={member.imageUrl}
+                        alt={member.name}
+                        className="size-6 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        <User className="size-3.5" />
+                      </span>
+                    )}
+                    <span>{member.name}</span>
                   </button>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -128,6 +128,12 @@ export async function POST(req: Request, { params }: Params) {
 
           const totalDuration = calcularDuracaoTotal(services);
 
+          const startsAt = zonedDateTimeToUtc(date, time, business.timezone);
+          const endsAt = new Date(startsAt.getTime() + totalDuration * 60_000);
+          const dayStartUtc = zonedDateTimeToUtc(date, "00:00", business.timezone);
+          const dayEndUtc = new Date(dayStartUtc.getTime() + 24 * 60 * 60_000);
+          const now = new Date();
+
           let targetMemberId = memberId;
           if (targetMemberId) {
             const member = await txDb.businessMember.findFirst({
@@ -150,66 +156,130 @@ export async function POST(req: Request, { params }: Params) {
                 throw new Error("MEMBER_DOES_NOT_SERVE");
               }
             }
+
+            const [schedules, breaks, blockedDates, dayAppointments] = await Promise.all([
+              txDb.scheduleConfig.findMany({ where: { memberId: targetMemberId } }),
+              txDb.break.findMany({ where: { memberId: targetMemberId } }),
+              txDb.blockedDate.findMany({ where: { memberId: targetMemberId } }),
+              txDb.appointment.findMany({
+                where: {
+                  memberId: targetMemberId,
+                  startsAt: { lt: dayEndUtc },
+                  endsAt: { gt: dayStartUtc },
+                },
+                select: {
+                  startsAt: true,
+                  endsAt: true,
+                  status: true,
+                  pendingExpiresAt: true,
+                },
+              }),
+            ]);
+
+            const availableSlots = calcularHorarios({
+              date,
+              durationMinutes: totalDuration,
+              timezone: business.timezone,
+              schedules,
+              breaks,
+              blockedDates: blockedDates.map((b) => b.date.toISOString().slice(0, 10)),
+              existingAppointments: dayAppointments,
+            });
+
+            if (!availableSlots.includes(time)) {
+              throw new Error("SLOT_UNAVAILABLE");
+            }
           } else {
-            const defaultMember = await txDb.businessMember.findFirst({
+            const candidates = await txDb.businessMember.findMany({
               where: { isActive: true, canAcceptAppointments: true },
               orderBy: { createdAt: "asc" },
-              select: { id: true },
-            });
-            if (!defaultMember) {
-              throw new Error("NO_MEMBER_AVAILABLE");
-            }
-            targetMemberId = defaultMember.id;
-          }
-
-          const startsAt = zonedDateTimeToUtc(date, time, business.timezone);
-          const endsAt = new Date(startsAt.getTime() + totalDuration * 60_000);
-          const dayStartUtc = zonedDateTimeToUtc(date, "00:00", business.timezone);
-          const dayEndUtc = new Date(dayStartUtc.getTime() + 24 * 60 * 60_000);
-
-          const [schedules, breaks, blockedDates, dayAppointments] = await Promise.all([
-            txDb.scheduleConfig.findMany({ where: { memberId: targetMemberId } }),
-            txDb.break.findMany({ where: { memberId: targetMemberId } }),
-            txDb.blockedDate.findMany({ where: { memberId: targetMemberId } }),
-            txDb.appointment.findMany({
-              where: {
-                memberId: targetMemberId,
-                startsAt: { lt: dayEndUtc },
-                endsAt: { gt: dayStartUtc },
-              },
               select: {
-                startsAt: true,
-                endsAt: true,
-                status: true,
-                pendingExpiresAt: true,
+                id: true,
+                memberServices: { select: { serviceId: true } },
               },
-            }),
-          ]);
+            });
 
-          const availableSlots = calcularHorarios({
-            date,
-            durationMinutes: totalDuration,
-            timezone: business.timezone,
-            schedules,
-            breaks,
-            blockedDates: blockedDates.map((b) => b.date.toISOString().slice(0, 10)),
-            existingAppointments: dayAppointments,
-          });
+            const eligibleMembers = candidates.filter((member) => {
+              if (member.memberServices.length === 0) return true;
+              const supported = new Set(member.memberServices.map((ms) => ms.serviceId));
+              return uniqueServiceIds.every((sid) => supported.has(sid));
+            });
 
-          if (!availableSlots.includes(time)) {
-            throw new Error("SLOT_UNAVAILABLE");
+            if (eligibleMembers.length === 0) {
+              throw new Error("SLOT_UNAVAILABLE");
+            }
+
+            const eligibleIds = eligibleMembers.map((m) => m.id);
+            const [schedules, breaks, blockedDates, dayAppointments] = await Promise.all([
+              txDb.scheduleConfig.findMany({ where: { memberId: { in: eligibleIds } } }),
+              txDb.break.findMany({ where: { memberId: { in: eligibleIds } } }),
+              txDb.blockedDate.findMany({ where: { memberId: { in: eligibleIds } } }),
+              txDb.appointment.findMany({
+                where: {
+                  memberId: { in: eligibleIds },
+                  startsAt: { lt: dayEndUtc },
+                  endsAt: { gt: dayStartUtc },
+                },
+                select: {
+                  memberId: true,
+                  startsAt: true,
+                  endsAt: true,
+                  status: true,
+                  pendingExpiresAt: true,
+                },
+              }),
+            ]);
+
+            const availableMemberIds: string[] = [];
+
+            for (const member of eligibleMembers) {
+              const memberSchedules = schedules.filter((s) => s.memberId === member.id);
+              const memberBreaks = breaks.filter((b) => b.memberId === member.id);
+              const memberBlockedDates = blockedDates
+                .filter((b) => b.memberId === member.id)
+                .map((b) => b.date.toISOString().slice(0, 10));
+              const memberAppointments = dayAppointments.filter(
+                (a) => a.memberId === member.id,
+              );
+
+              const memberSlots = calcularHorarios({
+                date,
+                durationMinutes: totalDuration,
+                timezone: business.timezone,
+                schedules: memberSchedules,
+                breaks: memberBreaks,
+                blockedDates: memberBlockedDates,
+                existingAppointments: memberAppointments,
+              });
+
+              if (!memberSlots.includes(time)) {
+                continue;
+              }
+
+              const hasConflict = memberAppointments.some((appt) => {
+                if (appt.status === "CANCELED" || appt.status === "NO_SHOW") {
+                  return false;
+                }
+                return appt.startsAt < endsAt && appt.endsAt > startsAt;
+              });
+
+              if (!hasConflict) {
+                availableMemberIds.push(member.id);
+              }
+            }
+
+            if (availableMemberIds.length === 0) {
+              throw new Error("SLOT_UNAVAILABLE");
+            }
+
+            const chosenIndex = randomInt(0, availableMemberIds.length);
+            targetMemberId = availableMemberIds[chosenIndex];
           }
 
-          const now = new Date();
           const conflict = await txDb.appointment.findFirst({
             where: {
               memberId: targetMemberId,
               status: { notIn: ["CANCELED", "NO_SHOW"] },
-              OR: [
-                { status: { not: "PENDING" } },
-                { pendingExpiresAt: null },
-                { pendingExpiresAt: { gt: now } },
-              ],
               startsAt: { lt: endsAt },
               endsAt: { gt: startsAt },
             },
@@ -334,7 +404,13 @@ export async function POST(req: Request, { params }: Params) {
       typeof error === "object" && error !== null && "code" in error
         ? (error as { code?: string }).code
         : undefined;
-    if (errCode === "P2034" || errCode === "23P01") {
+    const errMessage = error instanceof Error ? error.message : "";
+    if (
+      errCode === "P2034" ||
+      errCode === "23P01" ||
+      errMessage.includes("23P01") ||
+      errMessage.includes("appointments_no_overlap")
+    ) {
       return NextResponse.json(
         { error: "Este horário não está mais disponível." },
         { status: 409 },

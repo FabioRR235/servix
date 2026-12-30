@@ -39,7 +39,7 @@ export async function GET(_req: Request, { params }: Params) {
     db.businessMember.findMany({
       where: { isActive: true, canAcceptAppointments: true },
       include: {
-        user: { select: { name: true } },
+        user: { select: { name: true, image: true } },
         memberServices: { select: { serviceId: true } },
         scheduleConfigs: {
           where: { isOpen: true },
@@ -73,6 +73,7 @@ export async function GET(_req: Request, { params }: Params) {
     members: members.map((m) => ({
       id: m.id,
       name: m.user.name,
+      imageUrl: m.user.image,
       role: m.role,
       serviceIds: m.memberServices.map((ms) => ms.serviceId),
       openDays: m.scheduleConfigs.map((sc) => sc.dayOfWeek),
