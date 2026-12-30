@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import { Providers } from "@/components/shared/providers";
 import { Toaster } from "sonner";
@@ -9,9 +9,26 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#03289F",
+};
+
 export const metadata: Metadata = {
   title: "Servix",
   description: "Sistema de agendamento",
+  applicationName: "Servix",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Servix",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
